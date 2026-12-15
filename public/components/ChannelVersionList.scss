@@ -1,3 +1,15 @@
+.publishBanner {
+  margin: 16px 8px 8px;
+
+  .publishBannerContent {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+}
+
 .versionSelect {
   box-sizing: border-box;
   padding: 10px 15px;

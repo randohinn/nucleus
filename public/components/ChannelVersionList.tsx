@@ -304,8 +304,29 @@ export default class ChannelVersionList extends React.PureComponent<ChannelVersi
     const hasFullRolloutAfter = this.state.modalVersion ? !!this.props.channel.versions.find((version) => {
       return !version.dead && version.rollout === 100 && semver.gt(version.name, this.state.modalVersion.version.name);
     }) : false;
+    const latestDraft = this.state.temporaryVersions[this.state.temporaryVersions.length - 1];
     return (
       <div style={{ width: '100%' }}>
+        {
+          latestDraft
+          ? (
+            <div className={styles.publishBanner}>
+              <AkBanner icon={<WarningIcon label="Unpublished version" />} isOpen>
+                <div className={styles.publishBannerContent}>
+                  <span>Version <strong>{latestDraft.version}</strong> is ready to be published.</span>
+                  <AkButton
+                    appearance="primary"
+                    onClick={this.showDraftVersionModal(latestDraft)}
+                    isDisabled={this.state.actionRunning || this.props.hasPendingMigration}
+                  >
+                    Review &amp; Publish
+                  </AkButton>
+                </div>
+              </AkBanner>
+            </div>
+          )
+          : null
+        }
         <AkTabs
           tabs={this.getTabs()}
         />

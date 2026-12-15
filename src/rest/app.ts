@@ -10,6 +10,7 @@ import driver from '../db/driver';
 import store from '../files/store';
 import Positioner from '../files/Positioner';
 import { generateSHAs } from '../files/utils/sha';
+import { compareVersions } from '../utils/version';
 import WebHook from './WebHook';
 
 import { requireLogin, noPendingMigrations } from './_helpers';
@@ -256,7 +257,8 @@ router.get('/:id/channel/:channelId/temporary_releases', requireLogin, a(async (
     });
   }
   d(`Fetching temporary releases for app: ${req.targetApp.slug} and channel: ${channel.name}`);
-  res.json(await driver.getTemporarySaves(req.targetApp, channel));
+  const temporarySaves = await driver.getTemporarySaves(req.targetApp, channel);
+  res.json(temporarySaves.slice().sort((a, b) => compareVersions(a.version, b.version)));
 }));
 
 router.get('/:id/channel/:channelId/temporary_releases/:temporarySaveId/:fileName', requireLogin, a(async (req, res) => {
