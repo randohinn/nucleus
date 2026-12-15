@@ -180,6 +180,40 @@ class AppPage extends React.PureComponent<AppPageReduxProps & AppPageReduxDispat
     }
   }
 
+  deleteChannel = async (channel: NucleusChannel) => {
+    const app = this.getApp();
+    if (!app) return;
+    if (!confirm(`Are you sure you want to delete the "${channel.name}" channel? This will permanently delete all of its releases and files.`)) return;
+
+    this.setState({
+      loading: true,
+    });
+    try {
+      const response = await fetch(`/rest/app/${app.id}/channel/${channel.id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.error || 'Failed to delete the channel');
+      }
+
+      const newApp = Object.assign({}, app, {
+        channels: app.channels.filter(existingChannel => existingChannel.id !== channel.id),
+      });
+      this.props.setApps(this.props.apps.map((tApp) => {
+        if (tApp.id !== newApp.id) return tApp;
+        return newApp;
+      }));
+    } catch (err) {
+      alert(err.message || 'Failed to delete the channel');
+    } finally {
+      this.setState({
+        loading: false,
+      });
+    }
+  }
+
   getApp() {
     if (!this.props.apps) return null;
     return this.props.apps.find(app => app.slug === this.props.routeParams.appSlug);
@@ -218,7 +252,7 @@ autoUpdater.setFeedURL({
 });`}
               </Highlight>
             </div>
-            <h5>Publisher Usage (Electron Forge >= 6)</h5>
+            <h5>Publisher Usage (Electron Forge &gt;= 6)</h5>
             <div className={styles.codeCard}>
               <Highlight className="javascript">
 {`const forgeConfig = {
@@ -263,6 +297,11 @@ wget -O - ${this.props.baseUpdateUrl}/public.key | sudo apt-key add -
 sudo apt-get update
 sudo apt-get install <package-name>`}
               </Highlight>
+            </div>
+            <h5>Danger Zone</h5>
+            <div className={styles.codeCard}>
+              <p>Deleting this channel will permanently delete all of its releases and files.</p>
+              <AkButton appearance="danger" onClick={() => this.deleteChannel(channel)} isDisabled={this.props.hasPendingMigration}>Delete Channel</AkButton>
             </div>
           </div>
         ),
@@ -327,7 +366,7 @@ sudo apt-get install <package-name>`}
       <div>
         <PageLoader visible={this.state.loading} />
         {
-          !this.state.loading && this.props.apps ? 
+          !this.state.loading && this.props.apps ?
           (
             app
             ? <div>

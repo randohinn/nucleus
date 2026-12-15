@@ -19,7 +19,7 @@ describe('channel endpoints', () => {
       it('should error if an invalid app ID is provided', async () => {
         const response = await helpers.request
           .post('/app/10000/channel');
-        
+
         expect(response).to.have.status(404);
         expect(response.body.error).to.equal('App not found');
       });
@@ -67,6 +67,53 @@ describe('channel endpoints', () => {
         expect(response).to.be.json;
         expect(response.body.channels).to.have.lengthOf(1);
         expect(response.body.channels[0].name).to.equal('Stable');
+      });
+    });
+
+    describe('DELETE /:channelId', () => {
+      let app: NucleusApp;
+      let channel: NucleusChannel;
+
+      before(async () => {
+        app = await helpers.createApp();
+        const response = await helpers.request
+          .post(`/app/${app.id}/channel`)
+          .send({
+            name: 'Disposable',
+          });
+        channel = response.body;
+      });
+
+      it('should error if an invalid app ID is provided', async () => {
+        const response = await helpers.request
+          .del(`/app/10000/channel/${channel.id}`);
+
+        expect(response).to.have.status(404);
+        expect(response.body.error).to.equal('App not found');
+      });
+
+      it('should error if an invalid channel ID is provided', async () => {
+        const response = await helpers.request
+          .del(`/app/${app.id}/channel/not-a-channel`);
+
+        expect(response).to.have.status(404);
+        expect(response.body.error).to.equal('Channel not found');
+      });
+
+      it('should delete the channel and its stored files', async () => {
+        const versionsPath = `${app.slug}/${channel.id}/versions.json`;
+        expect(await helpers.store.hasFile(versionsPath)).to.equal(true);
+
+        const response = await helpers.request
+          .del(`/app/${app.id}/channel/${channel.id}`);
+
+        expect(response).to.have.status(200);
+        expect(response.body).to.deep.equal({ success: true });
+        expect(await helpers.store.hasFile(versionsPath)).to.equal(false);
+
+        const appResponse = await helpers.request
+          .get(`/app/${app.id}`);
+        expect(appResponse.body.channels).to.deep.equal([]);
       });
     });
   });

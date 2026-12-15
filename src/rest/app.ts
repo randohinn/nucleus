@@ -1,5 +1,6 @@
 import * as debug from 'debug';
 import * as express from 'express';
+import * as path from 'path';
 import * as semver from 'semver';
 import * as isPng from 'is-png';
 import * as multer from 'multer';
@@ -219,6 +220,31 @@ router.post('/:id/channel', requireLogin, noPendingMigrations, a(async (req, res
     res.json(channel);
     runHooks(req.targetApp, hook => hook.newChannel(channel));
   }
+}));
+
+router.delete('/:id/channel/:channelId', requireLogin, noPendingMigrations, a(async (req, res) => {
+  if (stopNoPerms(req, res)) return;
+  const channel = await driver.getChannel(req.targetApp, req.params.channelId);
+  if (!channel) {
+    return res.status(404).json({
+      error: 'Channel not found',
+    });
+  }
+
+  const temporarySaves = await driver.getTemporarySaves(req.targetApp, channel);
+  const positioner = new Positioner(store);
+  if (!(await positioner.withLock(req.targetApp, async (lock) => {
+    for (const save of temporarySaves) {
+      await positioner.cleanUpTemporaryFile(lock, req.targetApp, save.saveString);
+    }
+    await driver.deleteChannel(req.targetApp, channel);
+    await store.deletePath(path.posix.join(req.targetApp.slug, channel.id!));
+  }))) {
+    return res.status(409).json({ error: 'Operation already in progress' });
+  }
+
+  d(`User: ${req.user!.id} deleted channel: ${channel.name} for app: '${req.targetApp.slug}'`);
+  res.json({ success: true });
 }));
 
 router.get('/:id/channel/:channelId/temporary_releases', requireLogin, a(async (req, res) => {

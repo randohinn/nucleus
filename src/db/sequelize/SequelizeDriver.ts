@@ -177,6 +177,40 @@ export default class SequelizeDriver extends BaseDriver {
     return this.fixChannelStruct(newChannel.get());
   }
 
+  public async deleteChannel(app: NucleusApp, channel: NucleusChannel) {
+    await this.ensureConnected();
+    const rawChannel = await Channel.findOne<Channel>({
+      where: {
+        appId: parseInt(app.id!, 10),
+        stringId: channel.id,
+      },
+      include: [{
+        model: Version,
+        include: [File],
+      }, {
+        model: TemporarySave,
+        include: [TemporarySaveFile],
+      }],
+    });
+    if (!rawChannel) return;
+
+    for (const temporarySave of rawChannel.temporarySaves || []) {
+      for (const file of temporarySave.files || []) {
+        await file.destroy();
+      }
+      await temporarySave.destroy();
+    }
+
+    for (const version of rawChannel.versions || []) {
+      for (const file of version.files || []) {
+        await file.destroy();
+      }
+      await version.destroy();
+    }
+
+    await rawChannel.destroy();
+  }
+
   public async getChannel(app: NucleusApp, channelId: ChannelID) {
     await this.ensureConnected();
     const channel = await Channel.findOne({

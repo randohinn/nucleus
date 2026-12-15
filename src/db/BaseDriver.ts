@@ -16,6 +16,7 @@ export abstract class IDBDriver {
   public abstract getApp(id: AppID): Promise<NucleusApp | null>;
   public abstract createChannel(app: NucleusApp, channelName: string): Promise<NucleusChannel>;
   public abstract renameChannel(app: NucleusApp, channel: NucleusChannel, newName: string): Promise<NucleusChannel | null>;
+  public abstract deleteChannel(app: NucleusApp, channel: NucleusChannel): Promise<void>;
   public abstract getChannel(app: NucleusApp, channelId: ChannelID): Promise<NucleusChannel | null>;
   public abstract deleteTemporarySave(save: ITemporarySave): Promise<void>;
   public abstract getTemporarySave(temporaryId: number): Promise<ITemporarySave | null>;
