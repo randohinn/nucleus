@@ -436,8 +436,8 @@ describe('Positioner', () => {
           'fake_slug/fake_channel_id/win32/ia32/RELEASES',
         );
         expect(fakeStore.putFile.secondCall.args[1].toString()).to.equal(
-          '0F2320FC3B29E1CD9F989DBF547BCD4D21D3BD12 https://foo.bar/fake_slug/fake_channel_id/win32/ia32/thing-full.nupkg 8\n' +
-          'EF5518DDAF73D40E2A7A31C627702CFFBF59862D https://foo.bar/fake_slug/fake_channel_id/win32/ia32/thing-delta.nupkg 14',
+          `0F2320FC3B29E1CD9F989DBF547BCD4D21D3BD12 https://foo.bar/fake_slug/fake_channel_id/win32/ia32/thing-full.nupkg 8
+EF5518DDAF73D40E2A7A31C627702CFFBF59862D https://foo.bar/fake_slug/fake_channel_id/win32/ia32/thing-delta.nupkg 14`,
         );
       });
 
@@ -476,7 +476,7 @@ describe('Positioner', () => {
           },
           fileData: Buffer.from(''),
         });
-        await positioner.handleUpload(lock,{
+        await positioner.handleUpload(lock, {
           app: fakeApp,
           channel: fakeChannel,
           internalVersion: { name: '0.0.2' } as any,

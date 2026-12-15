@@ -40,7 +40,7 @@ export default class FileSHAMigration extends BaseMigration<FileSHAMigrationItem
         }
       }
     }
-    
+
     return items;
   }
 

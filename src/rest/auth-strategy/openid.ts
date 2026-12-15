@@ -1,5 +1,5 @@
 import * as passport from 'passport';
-const { Strategy } = require('passport-openid');
+const { Strategy } = require('@passport-next/passport-openid');
 
 import { baseURL, openid, adminIdentifiers } from '../../config';
 import { OpenIDStrategyType } from './_types';

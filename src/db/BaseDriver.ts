@@ -1,7 +1,7 @@
 import * as path from 'path';
-import * as toIco from 'to-ico';
 
 import store from '../files/store';
+import { convertPngToIco } from '../utils/icon';
 import BaseMigration from '../migrations/BaseMigration';
 import { compareVersions } from '../utils/version';
 
@@ -40,10 +40,7 @@ export abstract class IDBDriver {
 export default abstract class BaseDriver extends IDBDriver {
   public async saveIcon(app: NucleusApp, icon: Buffer, wipePrevious = false) {
     await store.putFile(path.posix.join(app.slug, 'icon.png'), icon, wipePrevious);
-    const iconAsIco = await toIco([icon], {
-      resize: true,
-      sizes: [16, 24, 32, 48, 64, 128, 256],
-    });
+    const iconAsIco = await convertPngToIco(icon);
     await store.putFile(path.posix.join(app.slug, 'icon.ico'), iconAsIco, wipePrevious);
   }
 
@@ -63,7 +60,7 @@ export default abstract class BaseDriver extends IDBDriver {
       .find(testChannel => testChannel.id === channel.id);
     if (!deepChannel) return;
     const versionsToWrite = deepChannel.versions;
-    await store.putFile(path.posix.join(app.slug, channel.id, 'versions.json'), Buffer.from(JSON.stringify(versionsToWrite, null, 2)), true);
+    await store.putFile(path.posix.join(app.slug, channel.id!, 'versions.json'), Buffer.from(JSON.stringify(versionsToWrite, null, 2)), true);
   }
 
   /**
@@ -71,7 +68,7 @@ export default abstract class BaseDriver extends IDBDriver {
    * file in the context of a single version/platform/arch combination.  This is used
    * to ensure we never upload two -full.nupkg files to a single version, or two .dmg
    * files.
-   * 
+   *
    * @param file1 The name of the first file
    * @param file2 The name of the second file
    */

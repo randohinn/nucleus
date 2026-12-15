@@ -1,46 +1,34 @@
 const webpack = require('webpack');
-
-const ExtractTextPlugin = require('extract-text-webpack-plugin');
-const WebpackCleanupPlugin = require('webpack-cleanup-plugin');
+const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 
 const config = require('./webpack.config');
 
-// Remove React Hot Loader Patch
-config.entry.shift();
-
-// Hash all JS assets
-config.output.filename = 'core.[chunkhash].min.js';
-
-// Remove devServer config
+config.mode = 'production';
+config.output.filename = 'core.[contenthash].min.js';
+config.output.chunkFilename = '[id].[contenthash].min.js';
 delete config.devServer;
-
-// Remove NoEmitOnErrors, HotModuleReplacement and Dashboard plugins
-config.plugins.shift();
-config.plugins.shift();
-config.plugins.shift();
-
-// Remove source mapping
 config.devtool = false;
 
-// Add production plugins
+config.plugins = config.plugins.filter(plugin => {
+  return !(plugin instanceof webpack.NoEmitOnErrorsPlugin) &&
+    !(plugin instanceof webpack.HotModuleReplacementPlugin);
+});
+
+config.module.rules.forEach(rule => {
+  if (Array.isArray(rule.use)) {
+    rule.use = rule.use.map(loader => {
+      return loader === 'style-loader' ? MiniCssExtractPlugin.loader : loader;
+    });
+  }
+});
+
 config.plugins.unshift(
-  new WebpackCleanupPlugin(),
   new webpack.DefinePlugin({
-    'process.env': {
-      NODE_ENV: '"production"',
-    },
+    'process.env.NODE_ENV': JSON.stringify('production'),
   }),
-  new webpack.optimize.UglifyJsPlugin({
-    compress: {
-      warnings: false,
-      screw_ie8: true,
-      drop_console: true,
-      drop_debugger: true,
-    },
-  }),
-  new ExtractTextPlugin({
+  new MiniCssExtractPlugin({
     filename: '[contenthash].css',
-    allChunks: true,
-  }));
+  }),
+);
 
 module.exports = config;

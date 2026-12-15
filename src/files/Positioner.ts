@@ -1,7 +1,7 @@
 import * as crypto from 'crypto';
-import * as debug from 'debug';
+import debug = require('debug');
 import * as path from 'path';
-import * as semver from 'semver';
+import semver = require('semver');
 
 import { initializeAptRepo, addFileToAptRepo } from './utils/apt';
 import { initializeYumRepo, addFileToYumRepo } from './utils/yum';
@@ -13,6 +13,24 @@ const hat = require('hat');
 const VALID_WINDOWS_SUFFIX = ['-full.nupkg', '-delta.nupkg', '.exe', '.msi'];
 const VALID_DARWIN_SUFFIX = ['.dmg', '.zip', '.pkg'];
 const CIPHER_MODE = 'aes-256-ctr';
+
+// Reproduce the key derivation used by Node's removed createCipher/createDecipher
+// APIs so temporary uploads written by older Nucleus versions remain readable.
+const getLegacyKeyAndIv = (password: string) => {
+  const passwordBuffer = Buffer.from(password, 'utf8');
+  let previous = Buffer.alloc(0);
+  let derived = Buffer.alloc(0);
+  while (derived.length < 48) {
+    previous = crypto.createHash('md5')
+      .update(Buffer.concat([previous, passwordBuffer]))
+      .digest();
+    derived = Buffer.concat([derived, previous]);
+  }
+  return {
+    key: derived.subarray(0, 32),
+    iv: derived.subarray(32, 48),
+  };
+};
 
 const d = debug('nucleus:positioner');
 
@@ -29,12 +47,13 @@ export default class Positioner {
    * Note: We encrypt the temporary files here so that no one can access them, they
    * are potentially available on a public facing bucket.  We recognize this is a
    * lot of computation but for safety reasons we must ensure that these files can't
-   * accidentally (or malicously) be accessed by third parties 
+   * accidentally (or malicously) be accessed by third parties
    */
   public async saveTemporaryFile(app: NucleusApp, saveString: string, fileName: string, data: Buffer, cipherPassword: string) {
     d(`Saving temporary file: ${saveString}/${fileName} for app: ${app.slug}`);
     const key = path.join(app.slug, 'temp', saveString, fileName);
-    const cipher = crypto.createCipher(CIPHER_MODE, cipherPassword);
+    const { key: cipherKey, iv } = getLegacyKeyAndIv(cipherPassword);
+    const cipher = crypto.createCipheriv(CIPHER_MODE, cipherKey, iv);
     const cryptedBuffer = Buffer.concat([cipher.update(data), cipher.final()]);
     await this.store.putFile(key, cryptedBuffer);
   }
@@ -42,7 +61,8 @@ export default class Positioner {
   public async getTemporaryFile(app: NucleusApp, saveString: string, fileName: string, cipherPassword: string) {
     d(`Fetching temporary file: ${saveString}/${fileName} for app: ${app.slug}`);
     const key = path.join(app.slug, 'temp', saveString, fileName);
-    const decipher = crypto.createDecipher(CIPHER_MODE, cipherPassword);
+    const { key: cipherKey, iv } = getLegacyKeyAndIv(cipherPassword);
+    const decipher = crypto.createDecipheriv(CIPHER_MODE, cipherKey, iv);
     const data = await this.store.getFile(key);
     return Buffer.concat([decipher.update(data), decipher.final()]);
   }
@@ -102,12 +122,12 @@ export default class Positioner {
   }
 
   public getIndexKey(app: NucleusApp, channel: NucleusChannel, version: NucleusVersion, file: NucleusFile) {
-    return path.posix.join(app.slug, channel.id, '_index', version.name, file.platform, file.arch, file.fileName);
+    return path.posix.join(app.slug, channel.id!, '_index', version.name, file.platform, file.arch, file.fileName);
   }
 
   public getLatestKey(app: NucleusApp, channel: NucleusChannel, version: NucleusVersion, file: NucleusFile) {
     const ext = path.extname(file.fileName);
-    return path.posix.join(app.slug, channel.id, 'latest', file.platform, file.arch, `${app.name}${ext}`);
+    return path.posix.join(app.slug, channel.id!, 'latest', file.platform, file.arch, `${app.name}${ext}`);
   }
 
   /**
@@ -182,7 +202,7 @@ export default class Positioner {
     file,
     fileData,
   }: HandlePlatformUploadOpts) {
-    const root = path.posix.join(app.slug, channel.id, 'win32', file.arch);
+    const root = path.posix.join(app.slug, channel.id!, 'win32', file.arch);
     const key = path.posix.join(root, file.fileName);
     if (!VALID_WINDOWS_SUFFIX.some(suffix => file.fileName.endsWith(suffix))) {
       d(`Attempted to upload a file for win32 but it had an invalid suffix: ${file.fileName}`);
@@ -212,7 +232,7 @@ export default class Positioner {
     file,
     fileData,
   }: HandlePlatformUploadOpts) {
-    const root = path.posix.join(app.slug, channel.id, 'darwin', file.arch);
+    const root = path.posix.join(app.slug, channel.id!, 'darwin', file.arch);
     const fileKey = path.posix.join(root, file.fileName);
     if (!VALID_DARWIN_SUFFIX.some(suffix => file.fileName.endsWith(suffix))) {
       d(`Attempted to upload a file for darwin but it had an invalid suffix: ${file.fileName}`);
@@ -286,6 +306,6 @@ export default class Positioner {
   public initializeStructure = async (app: NucleusApp, channel: NucleusChannel) => {
     await initializeYumRepo(this.store, app, channel);
     await initializeAptRepo(this.store, app, channel);
-    await this.store.putFile(path.posix.join(app.slug, channel.id, 'versions.json'), Buffer.from(JSON.stringify([])));
+    await this.store.putFile(path.posix.join(app.slug, channel.id!, 'versions.json'), Buffer.from(JSON.stringify([])));
   }
 }

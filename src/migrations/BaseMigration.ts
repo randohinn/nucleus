@@ -1,4 +1,4 @@
-import * as debug from 'debug';
+import debug = require('debug');
 
 import driver from '../db/driver';
 
@@ -36,7 +36,7 @@ export default abstract class BaseMigration<T> {
   abstract key: string;
   abstract friendlyName: string;
   dependsOn: string[] = [];
-  private dMem: debug.IDebugger | null = null;
+  private dMem: debug.Debugger | null = null;
 
   protected get d() {
     if (!this.dMem) {
@@ -45,7 +45,7 @@ export default abstract class BaseMigration<T> {
     return this.dMem;
   }
 
-  abstract async getItems(): Promise<MigrationItem<T>[]>;
+  abstract getItems(): Promise<MigrationItem<T>[]>;
 
-  abstract async runOnItem(item: MigrationItem<T>): Promise<void>;
+  abstract runOnItem(item: MigrationItem<T>): Promise<void>;
 }

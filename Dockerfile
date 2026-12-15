@@ -1,6 +1,6 @@
-FROM node:8
+FROM node:22-trixie
 
-RUN apt update && apt install createrepo dpkg-dev apt-utils gnupg2 gzip -y && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends createrepo-c dpkg-dev apt-utils gnupg2 gzip rpm && ln -sf /usr/bin/createrepo_c /usr/bin/createrepo && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt/service
 

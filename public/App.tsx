@@ -14,6 +14,37 @@ import AkSpinner from '@atlaskit/spinner';
 
 import * as styles from './App.scss';
 
+const AUTH_ATTEMPT_KEY = 'nucleus:authAttemptAt';
+const AUTH_RETRY_WINDOW_MS = 2 * 60 * 1000;
+
+const readAuthAttempt = (): number => {
+  try {
+    return Number(window.sessionStorage.getItem(AUTH_ATTEMPT_KEY)) || 0;
+  } catch (err) {
+    return 0;
+  }
+};
+
+const clearAuthAttempt = () => {
+  try {
+    window.sessionStorage.removeItem(AUTH_ATTEMPT_KEY);
+  } catch (err) {
+    return;
+  }
+};
+
+const beginAuthAttempt = (): boolean => {
+  try {
+    if (Date.now() - readAuthAttempt() < AUTH_RETRY_WINDOW_MS) {
+      return false;
+    }
+    window.sessionStorage.setItem(AUTH_ATTEMPT_KEY, String(Date.now()));
+    return true;
+  } catch (err) {
+    return true;
+  }
+};
+
 class App extends React.PureComponent<{
   user: {
     user: User,
@@ -22,19 +53,65 @@ class App extends React.PureComponent<{
   setUser: typeof setUser,
   setBaseUpdateUrl: typeof setBaseUpdateUrl,
   setMigrations: typeof setMigrations,
-}, {}> {
+}, {
+  error: string | null,
+}> {
+  state = {
+    error: null,
+  };
+
   async componentDidMount() {
-    const response = await fetch('/rest/config', { credentials: 'include' });
-    const config: { user: User, app: Application, baseUpdateUrl: string, migrations: NucleusMigration[] } = await response.json();
+    let config: { user: User, app: Application, baseUpdateUrl: string, migrations: NucleusMigration[] };
+    try {
+      const response = await fetch('/rest/config', { credentials: 'include' });
+      if (!response.ok) {
+        let errorBody: any = null;
+        try {
+          errorBody = await response.json();
+        } catch (err) {
+          // The server may return an HTML error page instead of JSON.
+        }
+        if (response.status === 503 && errorBody && errorBody.code === 'SESSION_STORE_UNAVAILABLE') {
+          this.setState({ error: 'Sign-in is unavailable because Nucleus cannot connect to Redis. Check that Redis is running and reachable, then try again.' });
+          return;
+        }
+        throw new Error(`Unexpected response ${response.status}`);
+      }
+      config = await response.json();
+    } catch (err) {
+      this.setState({ error: 'Unable to reach the Nucleus server. Please refresh to try again.' });
+      return;
+    }
+
     this.props.setBaseUpdateUrl(config.baseUpdateUrl);
     this.props.setMigrations(config.migrations);
     this.props.setUser(config.user);
-    if (!config.user) {
-      window.location.href = '/rest/auth/login';
+
+    if (config.user) {
+      clearAuthAttempt();
+      return;
     }
+
+    if (!beginAuthAttempt()) {
+      this.setState({ error: 'Sign in did not complete. Please check the server logs and try again.' });
+      return;
+    }
+
+    window.location.href = '/rest/auth/login';
   }
 
   render() {
+    if (this.state.error) {
+      return (
+        <div className={styles.loader}>
+          <div style={{ textAlign: 'center', maxWidth: 480 }}>
+            <p>{this.state.error}</p>
+            <a href="/rest/auth/login">Try signing in again</a>
+          </div>
+        </div>
+      );
+    }
+
     if (!this.props.user || !this.props.user.signedIn) {
       return (
         <div className={styles.loader}>

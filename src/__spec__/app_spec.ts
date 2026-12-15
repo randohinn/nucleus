@@ -67,7 +67,7 @@ describe('app endpoints', () => {
           .post('/app')
           .field('name', 'Test App')
           .attach('icon', fs.createReadStream(path.resolve(__dirname, 'fixtures', 'icon.png')));
-        
+
         expect(response).to.have.status(200);
         expect(response.body).to.have.property('slug', 'Test-App2', 'should dedupe the name into a slug');
       });
@@ -177,7 +177,7 @@ describe('app endpoints', () => {
         expect(response).to.have.status(200);
         expect(response).to.be.json;
         expect(response.body.token).to.not.equal(app.token);
-        
+
         const appResponse = await helpers.request
           .get(`/app/${app.id}`);
 

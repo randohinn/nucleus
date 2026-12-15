@@ -30,7 +30,7 @@ const getSignRpmCommand = (dir: string, args: string[]): [string, string[]] => {
 
 const createRepoFile = async (store: IFileStore, app: NucleusApp, channel: NucleusChannel) => {
   await store.putFile(
-    path.posix.join(app.slug, channel.id, 'linux', `${app.slug}.repo`),
+    path.posix.join(app.slug, channel.id!, 'linux', `${app.slug}.repo`),
     Buffer.from(
 `[packages]
 name=${app.name} Packages
@@ -52,7 +52,7 @@ const signRpm = async (rpm: string) => {
     await fs.writeFile(key, config.gpgSigningKey);
     const [stdout, stderr] = await spawnPromiseAndCapture('gpg', ['--import', key]);
 
-    const keyImport = stdout.toString() + '--' + stderr.toString();
+    const keyImport = `${stdout.toString()}--${stderr.toString()}`;
     const keyMatch = keyImport.match(/ key ([A-Za-z0-9]+):/);
     if (!keyMatch || !keyMatch[1]) {
       console.error(JSON.stringify(keyImport));
@@ -93,7 +93,7 @@ export const initializeYumRepo = async (store: IFileStore, app: NucleusApp, chan
     });
     await syncDirectoryToStore(
       store,
-      path.posix.join(app.slug, channel.id, 'linux', 'redhat'),
+      path.posix.join(app.slug, channel.id!, 'linux', 'redhat'),
       tmpDir,
     );
     await createRepoFile(store, app, channel);
@@ -108,7 +108,7 @@ export const addFileToYumRepo = async (store: IFileStore, {
   fileData,
 }: HandlePlatformUploadOpts) => {
   await withTmpDir(async (tmpDir) => {
-    const storeKey = path.posix.join(app.slug, channel.id, 'linux', 'redhat');
+    const storeKey = path.posix.join(app.slug, channel.id!, 'linux', 'redhat');
     await syncStoreToDirectory(
       store,
       storeKey,

@@ -189,25 +189,23 @@ class MigrationList extends React.PureComponent<MigrationListComponentProps & Mi
   }
 
   render() {
-    const { pending, completed } = this;
-
     return (
       <div>
         <h3>Migrations</h3>
         <h4>Pending Migrations</h4>
         {
-          pending.length > 0
+          this.pending.length > 0
           ? (
-            pending.map(this.renderPendingMigration)
+            this.pending.map(this.renderPendingMigration)
           ) : (
             <p>No migrations are currently pending</p>
           )
         }
         <h4>Completed Migrations</h4>
         {
-          completed.length > 0
+          this.completed.length > 0
           ? (
-            completed.map(this.renderCompletedMigration)
+            this.completed.map(this.renderCompletedMigration)
           ) : (
             <p>You have completed no migrations</p>
           )

@@ -1,72 +1,54 @@
+const cssLoaders = (modules) => [
+  'style-loader',
+  {
+    loader: 'css-loader',
+    options: {
+      sourceMap: true,
+      ...(modules ? {
+        modules: {
+          localIdentName: '[path]___[name]__[local]___[hash:base64:5]',
+        },
+      } : {}),
+    },
+  },
+];
+
 module.exports = [
   {
     test: /\.tsx?$/,
-    exclude: /(node_modules|bower_components|public_out\/)/,
-    loader: 'awesome-typescript-loader',
+    exclude: /(node_modules|public_out)/,
+    loader: 'ts-loader',
     options: {
-      configFileName: 'tsconfig.public.json',
-      transpileOnly: true
-    }
+      configFile: 'tsconfig.public.json',
+      transpileOnly: true,
+    },
   },
   {
-    test: /\.eot(\?v=\d+\.\d+\.\d+)?$/,
-    exclude: /(node_modules|bower_components)/,
-    loader: 'file-loader',
-  },
-  {
-    test: /\.(woff|woff2)$/,
-    exclude: /(node_modules|bower_components)/,
-    loader: 'url-loader?prefix=font/&limit=5000',
-  },
-  {
-    test: /\.ttf(\?v=\d+\.\d+\.\d+)?$/,
-    exclude: /(node_modules|bower_components)/,
-    loader: 'url-loader?limit=10000&mimetype=application/octet-stream',
-  },
-  {
-    test: /\.svg(\?v=\d+\.\d+\.\d+)?$/,
-    exclude: /(node_modules|bower_components)/,
-    loader: 'url-loader?limit=10000&mimetype=image/svg+xml',
-  },
-  {
-    test: /\.gif/,
-    exclude: /(node_modules|bower_components)/,
-    loader: 'url-loader?limit=10000&mimetype=image/gif',
-  },
-  {
-    test: /\.jpg/,
-    exclude: /(node_modules|bower_components)/,
-    loader: 'url-loader?limit=10000&mimetype=image/jpg',
-  },
-  {
-    test: /\.png/,
-    exclude: /(node_modules|bower_components)/,
-    loader: 'url-loader?limit=10000&mimetype=image/png',
+    test: /\.(eot|woff2?|ttf|svg|gif|jpe?g|png)$/i,
+    type: 'asset',
+    parser: {
+      dataUrlCondition: {
+        maxSize: 10000,
+      },
+    },
   },
   {
     test: /\.css$/,
-    exclude: /[/\\]src[/\\]/,
-    loaders: [
-      'style-loader?sourceMap',
-      'css-loader',
-    ],
+    include: /node_modules/,
+    use: cssLoaders(false),
   },
   {
     test: /\.scss$/,
-    exclude: /[/\\](node_modules|bower_components|public_out\/)[/\\]/,
-    loaders: [
-      'style-loader?sourceMap',
-      'css-loader?modules&importLoaders=1&localIdentName=[path]___[name]__[local]___[hash:base64:5]&sourceMap',
+    exclude: /(node_modules|public_out)/,
+    use: [
+      ...cssLoaders(true).slice(0, 2),
       'postcss-loader',
       'sass-loader',
     ],
   },
   {
     test: /\.css$/,
-    exclude: /[/\\](node_modules|bower_components|public_out\/)[/\\]/,
-    loaders: [
-      'style-loader?sourceMap',
-      'css-loader?modules&importLoaders=1&localIdentName=[path]___[name]__[local]___[hash:base64:5]&sourceMap'
-    ],
+    exclude: /(node_modules|public_out)/,
+    use: cssLoaders(true),
   },
 ];

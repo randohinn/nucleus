@@ -21,7 +21,7 @@ describe('healthcheck endpoints', () => {
         const response = await helpers.request
           .get('/healthcheck')
           .send();
-        
+
         expect(response).to.be.json;
         expect(response.body).to.deep.equal({ alive: true });
       });
@@ -34,7 +34,7 @@ describe('healthcheck endpoints', () => {
         const response = await helpers.request
           .get('/deepcheck')
           .send();
-        
+
         expect(response).to.have.status(200);
       });
 
@@ -42,7 +42,7 @@ describe('healthcheck endpoints', () => {
         const response = await helpers.request
           .get('/deepcheck')
           .send();
-        
+
         expect(response).to.be.json;
         expect(response.body).to.deep.equal({ alive: true });
       });

@@ -70,7 +70,7 @@ export default class LatestInstallerMigration extends BaseMigration<LatestInstal
     }
 
     const items: MigrationItem<LatestInstallerMigrationItem>[] = [];
-    
+
     const fetchItem = async () => {
       if (itemFetchers.length === 0) return;
       const fetcher = itemFetchers.pop()!;

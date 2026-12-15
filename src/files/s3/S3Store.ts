@@ -1,56 +1,59 @@
-import * as AWS from 'aws-sdk';
-import * as debug from 'debug';
+import {
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  ListObjectsCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import debug = require('debug');
 
 import { CloudFrontBatchInvalidator } from './CloudFrontBatchInvalidator';
 import * as config from '../../config';
 
 const d = debug('nucleus:s3');
 
-AWS.config.credentials = new AWS.EC2MetadataCredentials({
-  httpOptions: { timeout: 5000 },
-  maxRetries: 10,
-});
-
 export default class S3Store implements IFileStore {
   constructor(public s3Config = config.s3) {}
 
   public async hasFile(key: string) {
-    const s3 = this.getS3();
-    return await new Promise<boolean>(resolve => s3.headObject({
-      Bucket: this.s3Config.bucketName,
-      Key: key,
-    }, (err) => {
-      if (err && err.code === 'NotFound') return resolve(false);
-      resolve(true);
-    }));
+    try {
+      await this.getS3().send(new HeadObjectCommand({
+        Bucket: this.s3Config.bucketName,
+        Key: key,
+      }));
+      return true;
+    } catch (err) {
+      if (this.isNotFound(err)) return false;
+      // Preserve the old conservative behavior: an unknown error must not cause
+      // an existing object to be overwritten.
+      return true;
+    }
   }
 
   public async getFileSize(key: string) {
-    const s3 = this.getS3();
-    return await new Promise<number>(resolve => s3.headObject({
-      Bucket: this.s3Config.bucketName,
-      Key: key,
-    }, (err, info) => {
-      if (err && err.code === 'NotFound') return resolve(0);
-      resolve(info.ContentLength || 0);
-    }));
+    try {
+      const info = await this.getS3().send(new HeadObjectCommand({
+        Bucket: this.s3Config.bucketName,
+        Key: key,
+      }));
+      return info.ContentLength || 0;
+    } catch (err) {
+      if (this.isNotFound(err)) return 0;
+      throw err;
+    }
   }
 
   public async putFile(key: string, data: Buffer, overwrite = false) {
     d(`Putting file: '${key}', overwrite=${overwrite ? 'true' : 'false'}`);
-    const s3 = this.getS3();
-    const keyExists = async () => await this.hasFile(key);
     let wrote = false;
-    if (overwrite || !await keyExists()) {
-      d(`Deciding to write file (either because overwrite is enabled or the key didn't exist)`);
-      await new Promise((resolve, reject) => s3.putObject({
+    if (overwrite || !await this.hasFile(key)) {
+      d("Deciding to write file (either because overwrite is enabled or the key didn't exist)");
+      await this.getS3().send(new PutObjectCommand({
         Bucket: this.s3Config.bucketName,
         Key: key,
         Body: data,
         ACL: 'public-read',
-      }, (err, data) => {
-        if (err) return reject(err);
-        resolve();
       }));
       wrote = true;
     }
@@ -62,36 +65,32 @@ export default class S3Store implements IFileStore {
 
   public async getFile(key: string) {
     d(`Fetching file: '${key}'`);
-    return await new Promise<Buffer>((resolve) => {
-      const s3 = this.getS3();
-      s3.getObject({
+    try {
+      const data = await this.getS3().send(new GetObjectCommand({
         Bucket: this.s3Config.bucketName,
         Key: key,
-      }, (err, data) => {
-        if (err) {
-          d('File not found, defaulting to empty buffer');
-          return resolve(Buffer.from(''));
-        }
-        resolve(data.Body as Buffer);
-      });
-    });
+      }));
+      if (!data.Body) return Buffer.alloc(0);
+      return Buffer.from(await data.Body.transformToByteArray());
+    } catch (err) {
+      d('File not found, defaulting to empty buffer');
+      return Buffer.alloc(0);
+    }
   }
 
   public async deletePath(key: string) {
     d(`Deleting files under path: '${key}'`);
-    const s3 = this.getS3();
     const keys = await this.listFiles(key);
     d(`Found objects to delete: [${keys.join(', ')}]`);
-    await new Promise((resolve) => {
-      s3.deleteObjects({
-        Bucket: this.s3Config.bucketName,
-        Delete: {
-          Objects: keys.map(key => ({
-            Key: key,
-          })),
-        },
-      }, () => resolve());
-    });
+    if (keys.length === 0) return;
+    await this.getS3().send(new DeleteObjectsCommand({
+      Bucket: this.s3Config.bucketName,
+      Delete: {
+        Objects: keys.map(objectKey => ({
+          Key: objectKey,
+        })),
+      },
+    }));
   }
 
   public async getPublicBaseUrl() {
@@ -110,22 +109,29 @@ export default class S3Store implements IFileStore {
 
   public async listFiles(prefix: string) {
     d(`Listing files under path: '${prefix}'`);
-    const s3 = this.getS3();
-    const objects = await new Promise<AWS.S3.Object[]>((resolve) => {
-      s3.listObjects({
-        Bucket: this.s3Config.bucketName,
-        Prefix: prefix,
-      }, (err, data) => {
-        resolve(data.Contents);
-      });
-    });
-    return objects.map(object => object.Key).filter(key => !!key) as string[];
+    const objects = await this.getS3().send(new ListObjectsCommand({
+      Bucket: this.s3Config.bucketName,
+      Prefix: prefix,
+    }));
+    return (objects.Contents || [])
+      .map(object => object.Key)
+      .filter((key): key is string => !!key);
+  }
+
+  private isNotFound(err: any) {
+    return err && (err.name === 'NotFound' || err.name === 'NoSuchKey' ||
+      (err.$metadata && err.$metadata.httpStatusCode === 404));
   }
 
   private getS3() {
     if (this.s3Config.init) {
-      return new AWS.S3(this.s3Config.init);
+      const { endpoint, s3ForcePathStyle } = this.s3Config.init;
+      return new S3Client({
+        endpoint,
+        forcePathStyle: s3ForcePathStyle,
+        region: process.env.AWS_REGION || 'us-east-1',
+      });
     }
-    return new AWS.S3();
+    return new S3Client({});
   }
 }

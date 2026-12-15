@@ -1,8 +1,8 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
-import * as hljs from 'highlight.js/lib/highlight';
-import * as bashLanguage from 'highlight.js/lib/languages/bash';
-import * as javascriptLanguage from 'highlight.js/lib/languages/javascript';
+import hljs from 'highlight.js/lib/core';
+import bashLanguage from 'highlight.js/lib/languages/bash';
+import javascriptLanguage from 'highlight.js/lib/languages/javascript';
 
 export default class Highlight extends React.PureComponent<{
   className: string;
@@ -16,8 +16,7 @@ export default class Highlight extends React.PureComponent<{
   }
 
   highlightCode() {
-    const { className } = this.props;
-    const domNode = ReactDOM.findDOMNode(this);
+    const domNode = ReactDOM.findDOMNode(this) as Element;
     const nodes = domNode.querySelectorAll('pre code');
 
     hljs.registerLanguage('javascript', javascriptLanguage);
@@ -25,7 +24,7 @@ export default class Highlight extends React.PureComponent<{
 
     let i;
     for (i = 0; i < nodes.length; i += 1) {
-      hljs.highlightBlock(nodes[i]);
+      hljs.highlightElement(nodes[i] as HTMLElement);
     }
   }
 

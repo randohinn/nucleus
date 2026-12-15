@@ -3,7 +3,7 @@
 import 'colors';
 import * as bodyParser from 'body-parser';
 import * as compression from 'compression';
-import * as debug from 'debug';
+import debug = require('debug');
 import * as express from 'express';
 import * as fs from 'fs-extra';
 import * as path from 'path';

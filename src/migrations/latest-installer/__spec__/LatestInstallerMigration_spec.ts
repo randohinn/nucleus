@@ -94,12 +94,12 @@ describe('LatestInstallerMigration', () => {
       fakeDriver.getApps.returns(Promise.resolve([]));
       expect(await migrator.getItems()).to.deep.equal([]);
     });
-    
+
     it('should check for existence of ref files and mark as done appropriately', async () => {
       fakeDriver.getApps.returns(Promise.resolve([fakeApp]));
       const getFileStub = stub(store, 'getFile');
       getFileStub.returns(Promise.resolve(Buffer.from('0.0.0')));
-      getFileStub.onCall(1).returns(Promise.resolve('0.0.2'));
+      getFileStub.onCall(1).returns(Promise.resolve(Buffer.from('0.0.2')));
       const items = await migrator.getItems();
       expect(items.length).to.equal(4);
       expect(items[0].done).to.equal(false);

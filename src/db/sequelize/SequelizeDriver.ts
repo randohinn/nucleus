@@ -26,7 +26,7 @@ const includeSettings = {
 
 export default class SequelizeDriver extends BaseDriver {
   private sequelize: Sequelize | null;
-  
+
   public async ensureConnected() {
     if (this.sequelize) return;
     const sequelize = await getSequelize();
@@ -86,7 +86,7 @@ export default class SequelizeDriver extends BaseDriver {
 
   public async resetAppToken(app: NucleusApp) {
     await this.ensureConnected();
-    const rawApp = (await App.findById<App>(app.id))!;
+    const rawApp = (await App.findByPk<App>(app.id))!;
     rawApp.set('token', hat());
     await rawApp.save();
     return (await this.getApp(rawApp.id))!;
@@ -107,7 +107,7 @@ export default class SequelizeDriver extends BaseDriver {
   private fixWebHookStruct(webHook: WebHook): NucleusWebHook {
     return {
       id: webHook.id,
-      url: webHook.url, 
+      url: webHook.url,
       secret: webHook.secret,
       registered: webHook.registered,
       errors: (webHook.errors || []).map(error => error.get()),
@@ -147,7 +147,7 @@ export default class SequelizeDriver extends BaseDriver {
 
   public async getApp(id: AppID) {
     await this.ensureConnected();
-    const app = await App.findById<App>(parseInt(id, 10), includeSettings);
+    const app = await App.findByPk<App>(parseInt(id, 10), includeSettings);
     if (app) return this.fixAppStruct(app.get());
     return null;
   }
@@ -299,7 +299,7 @@ export default class SequelizeDriver extends BaseDriver {
       channelId: rawChannel.id,
     });
     await save.save();
-    
+
     for (const fileName of filenames) {
       const file = new TemporarySaveFile({
         name: fileName,
@@ -380,7 +380,7 @@ export default class SequelizeDriver extends BaseDriver {
   }
 
   public async getWebHook(app: NucleusApp, webHookId: number) {
-    const webHook = await WebHook.findById<WebHook>(webHookId, {
+    const webHook = await WebHook.findByPk<WebHook>(webHookId, {
       include: [WebHookError],
     });
     if (!webHook) return null;
@@ -388,7 +388,7 @@ export default class SequelizeDriver extends BaseDriver {
   }
 
   public async deleteWebHook(app: NucleusApp, webHookId: number) {
-    const webHook = await WebHook.findById<WebHook>(webHookId);
+    const webHook = await WebHook.findByPk<WebHook>(webHookId);
     if (!webHook) return;
     await webHook.destroy();
   }
@@ -404,7 +404,7 @@ export default class SequelizeDriver extends BaseDriver {
   }
 
   public async setWebHookRegistered(app: NucleusApp, webHookId: number, registered: boolean) {
-    const webHook = await WebHook.findById<WebHook>(webHookId, {
+    const webHook = await WebHook.findByPk<WebHook>(webHookId, {
       include: [WebHookError],
     });
     if (!webHook) return null;
@@ -477,7 +477,7 @@ export default class SequelizeDriver extends BaseDriver {
   }
 
   public async storeSHAs(file: NucleusFile, hashes: HashSet) {
-    const rawFile = await File.findById<File>(file.id);
+    const rawFile = await File.findByPk<File>(file.id);
     if (!rawFile) return null;
 
     rawFile.sha1 = hashes.sha1;

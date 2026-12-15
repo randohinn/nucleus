@@ -9,8 +9,13 @@ export const useGitHub = () => {
     clientSecret: github.clientSecret,
     callbackURL: `${baseURL}/rest/auth/callback`,
   }, (accessToken, refreshToken, profile: any, cb) => {
-    profile.isAdmin = adminIdentifiers.indexOf(profile.username) !== -1;
-    cb(null, profile);
+    const user: User = {
+      id: String(profile.id || profile.username),
+      displayName: profile.displayName || profile.username || String(profile.id),
+      isAdmin: adminIdentifiers.indexOf(profile.username) !== -1,
+      photos: (profile.photos || []).map((photo: any) => ({ value: photo.value })),
+    };
+    cb(null, user);
   }));
   return 'github';
 };

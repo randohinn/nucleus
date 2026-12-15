@@ -28,8 +28,8 @@ export interface WebHookManagementState {
 }
 
 export default class WebHookManagement extends React.PureComponent<WebHookManagementProps, WebHookManagementState> {
-  state = {
-    deletingWebHooks: new Set(),
+  state: WebHookManagementState = {
+    deletingWebHooks: new Set<number>(),
     creatingWebHook: false,
     newWebHookURL: '',
     newWebHookSecret: '',

@@ -89,7 +89,7 @@ export const initializeAptRepo = async (store: IFileStore, app: NucleusApp, chan
     await writeAptMetadata(tmpDir, app);
     await syncDirectoryToStore(
       store,
-      path.posix.join(app.slug, channel.id, 'linux', 'debian'),
+      path.posix.join(app.slug, channel.id!, 'linux', 'debian'),
       tmpDir,
     );
   });
@@ -103,7 +103,7 @@ export const addFileToAptRepo = async (store: IFileStore, {
   fileData,
 }: HandlePlatformUploadOpts) => {
   await withTmpDir(async (tmpDir) => {
-    const storeKey = path.posix.join(app.slug, channel.id, 'linux', 'debian');
+    const storeKey = path.posix.join(app.slug, channel.id!, 'linux', 'debian');
     await syncStoreToDirectory(
       store,
       storeKey,

@@ -61,7 +61,7 @@ describe('FileIndexMigration', () => {
       fakeDriver.getApps.returns(Promise.resolve([]));
       expect(await migrator.getItems()).to.deep.equal([]);
     });
-    
+
     it('should check for existence of index files and mark as done appropriately', async () => {
       fakeDriver.getApps.returns(Promise.resolve([fakeApp]));
       const hasFileStub = stub(store, 'hasFile');

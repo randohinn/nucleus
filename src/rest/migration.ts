@@ -1,4 +1,4 @@
-import * as debug from 'debug';
+import debug = require('debug');
 import * as express from 'express';
 
 import driver from '../db/driver';

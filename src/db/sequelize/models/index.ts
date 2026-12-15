@@ -1,12 +1,12 @@
 import { Table, Column, Model, HasMany, Unique, BelongsTo, Sequelize, DataType, ForeignKey } from 'sequelize-typescript';
 
-import * as debug from 'debug';
+import debug = require('debug');
 
 import * as config from '../../../config';
-import { QueryInterface } from 'sequelize';
+import { Op, QueryInterface } from 'sequelize';
 
 @Table
-export class App extends Model<App> {
+export class App extends Model {
   @Column(DataType.STRING)
   name: string;
 
@@ -27,7 +27,7 @@ export class App extends Model<App> {
 }
 
 @Table
-export class WebHook extends Model<WebHook> {
+export class WebHook extends Model {
   @Column(DataType.STRING)
   url: string;
 
@@ -49,7 +49,7 @@ export class WebHook extends Model<WebHook> {
 }
 
 @Table
-export class WebHookError extends Model<WebHookError> {
+export class WebHookError extends Model {
   @Column(DataType.STRING(1000))
   message: string;
 
@@ -68,7 +68,7 @@ export class WebHookError extends Model<WebHookError> {
 }
 
 @Table
-export class TeamMember extends Model<TeamMember> {
+export class TeamMember extends Model {
   @Column(DataType.STRING)
   userId: string;
 
@@ -81,7 +81,7 @@ export class TeamMember extends Model<TeamMember> {
 }
 
 @Table
-export class Channel extends Model<Channel> {
+export class Channel extends Model {
   @Unique
   @Column(DataType.STRING)
   stringId: string;
@@ -102,9 +102,9 @@ export class Channel extends Model<Channel> {
   @HasMany(() => TemporarySave)
   temporarySaves: TemporarySave[];
 }
-// version: string, filenames: string[], arch: string, platform: NucleusPlatform// 
+// version: string, filenames: string[], arch: string, platform: NucleusPlatform//
 @Table
-export class TemporarySave extends Model<TemporarySave> {
+export class TemporarySave extends Model {
   @Unique
   @Column(DataType.STRING)
   saveString: string;
@@ -136,7 +136,7 @@ export class TemporarySave extends Model<TemporarySave> {
 }
 
 @Table
-export class TemporarySaveFile extends Model<TemporarySaveFile> {
+export class TemporarySaveFile extends Model {
   @Column(DataType.STRING)
   name: string;
 
@@ -149,7 +149,7 @@ export class TemporarySaveFile extends Model<TemporarySaveFile> {
 }
 
 @Table
-export class Version extends Model<Version> {
+export class Version extends Model {
   @Column(DataType.STRING)
   name: string;
 
@@ -171,7 +171,7 @@ export class Version extends Model<Version> {
 }
 
 @Table
-export class File extends Model<File> {
+export class File extends Model {
   @Column(DataType.STRING)
   fileName: string;
 
@@ -199,7 +199,7 @@ export class File extends Model<File> {
 }
 
 @Table
-export class Migration extends Model<Migration> implements NucleusMigration {
+export class Migration extends Model implements NucleusMigration {
   @Column(DataType.STRING)
   key: string;
 
@@ -212,19 +212,19 @@ export class Migration extends Model<Migration> implements NucleusMigration {
 
 const d = debug('nucleus:db:migrator');
 
-function createAddColumnMigration<T>(columnName: string, table: typeof Model, defaultValue: T) {
+function createAddColumnMigration<T>(columnName: string, table: any, defaultValue: T) {
   return async function addColumnToTable(queryInterface: QueryInterface) {
     const description = await queryInterface.describeTable(table.getTableName());
     if (Object.keys(description).indexOf(columnName) === -1) {
       await queryInterface.addColumn(table.getTableName() as string, columnName, {
-        type: (table as any).attributes[columnName].type,
+        type: (table as any).getAttributes()[columnName].type,
       });
       await table.update({
         [columnName]: defaultValue,
       }, {
         where: {
           [columnName]: {
-            $eq: null,
+            [Op.is]: null,
           },
         },
       });
@@ -242,7 +242,7 @@ const upwardsMigrations: ((queryInterface: QueryInterface) => Promise<void>)[] =
 export default async function () {
   const sequelize = new Sequelize({
     database: config.sequelize.database,
-    dialect: config.sequelize.dialect,
+    dialect: config.sequelize.dialect as any,
     username: config.sequelize.username,
     password: config.sequelize.password,
     host: config.sequelize.host,

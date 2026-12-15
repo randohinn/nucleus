@@ -17,7 +17,7 @@ export const generateWin32ReleasesStructure = async ({
   store,
   positioner,
 }: Win32HelperOpts, rollout = 100) => {
-  const root = path.posix.join(app.slug, channel.id, 'win32', arch);
+  const root = path.posix.join(app.slug, channel.id!, 'win32', arch);
 
   const versions: NucleusVersion[] = channel.versions
     .filter(v => !v.dead && v.rollout >= rollout);
@@ -47,7 +47,7 @@ export const updateWin32ReleasesFiles = async ({
   store,
   positioner,
 }: Win32HelperOpts) => {
-  const root = path.posix.join(app.slug, channel.id, 'win32', arch);
+  const root = path.posix.join(app.slug, channel.id!, 'win32', arch);
   const releasesKey = path.posix.join(root, 'RELEASES');
   const releases = await generateWin32ReleasesStructure(
     {

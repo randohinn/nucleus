@@ -1,5 +1,8 @@
-import * as AWS from 'aws-sdk';
-import * as debug from 'debug';
+import {
+  CloudFrontClient,
+  CreateInvalidationCommand,
+} from '@aws-sdk/client-cloudfront';
+import debug = require('debug');
 
 import S3Store from './S3Store';
 
@@ -16,7 +19,7 @@ const INVALIDATE_PER_ATTEMPT = 500;
 export class CloudFrontBatchInvalidator {
   private lastAdd: number = 0;
   private queue: string[] = [];
-  nextTimer: NodeJS.Timer;
+  nextTimer: NodeJS.Timeout;
 
   static noopInvalidator = new CloudFrontBatchInvalidator(null);
 
@@ -49,7 +52,7 @@ export class CloudFrontBatchInvalidator {
     this.nextTimer = setTimeout(() => this.runJob(), 30000);
   }
 
-  runJob() {
+  async runJob() {
     if (this.queue.length === 0 || Date.now() - this.lastAdd <= 20000) {
       return this.queueUp();
     }
@@ -57,28 +60,27 @@ export class CloudFrontBatchInvalidator {
     const itemsToUse = this.queue.slice(0, INVALIDATE_PER_ATTEMPT);
     this.queue = this.queue.slice(INVALIDATE_PER_ATTEMPT);
 
-    const cloudFront = new AWS.CloudFront();
-    cloudFront.createInvalidation({
-      DistributionId: this.cloudfrontConfig!.distributionId,
-      InvalidationBatch: {
-        CallerReference: hat(),
-        Paths: {
-          Quantity: itemsToUse.length,
-          Items: itemsToUse,
+    try {
+      await new CloudFrontClient({}).send(new CreateInvalidationCommand({
+        DistributionId: this.cloudfrontConfig!.distributionId,
+        InvalidationBatch: {
+          CallerReference: hat(),
+          Paths: {
+            Quantity: itemsToUse.length,
+            Items: itemsToUse,
+          },
         },
-      },
-    }, (err, invalidateInfo) => {
-      if (err) {
-        console.error(JSON.stringify({
-          err,
-          message: 'Failed to invalidate',
-          keys: itemsToUse,
-        }));
-        this.queue.push(...itemsToUse);
-      } else {
-        d('batch invalidation succeeded, moving along');
-      }
+      }));
+      d('batch invalidation succeeded, moving along');
+    } catch (err) {
+      console.error(JSON.stringify({
+        err,
+        message: 'Failed to invalidate',
+        keys: itemsToUse,
+      }));
+      this.queue.push(...itemsToUse);
+    } finally {
       this.queueUp();
-    });
+    }
   }
 }

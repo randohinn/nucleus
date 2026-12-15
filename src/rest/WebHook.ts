@@ -1,5 +1,5 @@
-import * as debug from 'debug';
-import fetch from 'node-fetch';
+import debug = require('debug');
+import fetch = require('node-fetch');
 
 import { baseURL } from '../config';
 import driver from '../db/driver';
@@ -61,9 +61,8 @@ export default class WebHook {
           await response.text(),
         );
         return false;
-      } else {
-        return true;
       }
+      return true;
     } catch (err) {
       d(`Fetching: ${this.url} failed with error`, err);
       await driver.createWebHookError(

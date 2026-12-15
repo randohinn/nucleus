@@ -1,5 +1,5 @@
 import * as express from 'express';
-import * as debug from 'debug';
+import debug = require('debug');
 
 export const createA = (d: debug.IDebugger) => (handler: express.RequestHandler): express.RequestHandler => async (req, res, next) => {
   try {
