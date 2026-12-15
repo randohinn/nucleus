@@ -64,7 +64,7 @@ class CreateAppModal extends React.PureComponent<CreateAppModalComponentProps & 
       nameInvalid,
     });
     if (!nameInvalid && !fileInvalid) {
-      this.setState({ 
+      this.setState({
         creating: true,
       });
       const form = new FormData();
@@ -80,11 +80,10 @@ class CreateAppModal extends React.PureComponent<CreateAppModalComponentProps & 
         alert((await response.json()).error);
         this.props.onDismiss();
       }
-      const app = await response.json();
       this.setState({
         creating: false,
       });
-      this.props.setApps(app);
+      this.props.setApps(await fetchApps());
       this.props.onDismiss();
     }
   }

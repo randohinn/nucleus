@@ -18,6 +18,7 @@ const LinkWrapper = (props) => <Link {...props} to={props.href} />;
 
 interface PageWrapperReduxProps {
   user: UserSubState;
+  apps: AppsSubState;
   hasPendingMigration: boolean;
 }
 interface PageWrapperComponentProps {}
@@ -38,7 +39,7 @@ class PageWrapper extends React.PureComponent<PageWrapperReduxProps & PageWrappe
   signedInSecondaryActions() {
     const photoUrl = (this.props.user.user.photos && this.props.user.user.photos.length > 0) ? this.props.user.user.photos[0].value : '';
     return [
-      <UserDropDown user={this.props.user.user} history={this.props.history} location={this.props.location}>
+      <UserDropDown user={this.props.user.user} history={this.props.history} location={this.props.location} params={this.props.params}>
         <AkGlobalItem size="small"><AkAvatar size="small" src={photoUrl} /></AkGlobalItem>
       </UserDropDown>,
     ];
@@ -68,9 +69,17 @@ class PageWrapper extends React.PureComponent<PageWrapperReduxProps & PageWrappe
             onCreateDrawerOpen={this.toggleCreate}
             {...navProps()}
           >
-            <AkContainerTitle text={`Applications`} subText="Powered by Nucleus" />
+            <AkContainerTitle text="Applications" subText="Powered by Nucleus" />
             <AkNavigationItemGroup title="My Apps">
-              <AkNavigationItem text="View" linkComponent={LinkWrapper} href="/apps" />
+              <AkNavigationItem text="All Apps" linkComponent={LinkWrapper} href="/apps" />
+              {(this.props.apps || []).map(app => (
+                <AkNavigationItem
+                  key={app.id}
+                  text={app.name}
+                  linkComponent={LinkWrapper}
+                  href={`/apps/${app.slug}`}
+                />
+              ))}
             </AkNavigationItemGroup>
           </AkNavigation>
         </div>
@@ -89,6 +98,7 @@ class PageWrapper extends React.PureComponent<PageWrapperReduxProps & PageWrappe
 
 const mapStateToProps = (state: AppState) => ({
   user: state.user,
+  apps: state.apps,
   hasPendingMigration: state.migrations.hasPendingMigration,
 });
 
