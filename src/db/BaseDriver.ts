@@ -1,9 +1,9 @@
 import * as path from 'path';
-import * as semver from 'semver';
 import * as toIco from 'to-ico';
 
 import store from '../files/store';
 import BaseMigration from '../migrations/BaseMigration';
+import { compareVersions } from '../utils/version';
 
 const IDENTIFYING_SUFFIXES = ['-full.nupkg', '-delta.nupkg', '.exe', '.msi', '.zip', '.dmg', '.pkg', '.deb', '.rpm'];
 
@@ -53,7 +53,7 @@ export default abstract class BaseDriver extends IDBDriver {
 
   protected orderVersions(versions: NucleusVersion[]) {
     return ([] as NucleusVersion[]).concat(versions).sort((a, b) => {
-      return semver.compare(a.name, b.name);
+      return compareVersions(a.name, b.name);
     });
   }
 
