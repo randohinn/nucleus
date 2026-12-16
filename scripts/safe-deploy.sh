@@ -132,12 +132,85 @@ log 'Counting existing applications before deployment'
 BEFORE_COUNT="$(app_count)"
 printf 'Applications before: %s\n' "$BEFORE_COUNT"
 
+CONTAINER_ENV=()
 if docker container inspect "$CONTAINER" >/dev/null 2>&1; then
   ORIGINAL_EXISTS=1
   if [[ "$(docker inspect --format '{{.State.Running}}' "$CONTAINER")" == 'true' ]]; then
     ORIGINAL_RUNNING=1
   fi
+  while IFS= read -r entry; do
+    CONTAINER_ENV+=("$entry")
+  done < <(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$CONTAINER")
 fi
+
+container_env() {
+  local name="$1"
+  local entry
+  for entry in "${CONTAINER_ENV[@]}"; do
+    if [[ "$entry" == "$name="* ]]; then
+      printf '%s' "${entry#*=}"
+      return 0
+    fi
+  done
+  return 1
+}
+
+S3_BUCKET_VALUE="${S3_BUCKET_NAME:-nucleus}"
+AWS_ACCESS_VALUE="${AWS_ACCESS_KEY_ID-}"
+AWS_SECRET_VALUE="${AWS_SECRET_ACCESS_KEY-}"
+AWS_SESSION_VALUE="${AWS_SESSION_TOKEN-}"
+AWS_REGION_VALUE="${AWS_REGION:-garage}"
+DEBUG_VALUE="${DEBUG:-nucleus*}"
+
+if [[ $ORIGINAL_EXISTS -eq 1 ]]; then
+  [[ -n ${S3_BUCKET_NAME+x} ]] || S3_BUCKET_VALUE="$(container_env S3_BUCKET_NAME || true)"
+  [[ -n ${AWS_ACCESS_KEY_ID+x} ]] || AWS_ACCESS_VALUE="$(container_env AWS_ACCESS_KEY_ID || true)"
+  [[ -n ${AWS_SECRET_ACCESS_KEY+x} ]] || AWS_SECRET_VALUE="$(container_env AWS_SECRET_ACCESS_KEY || true)"
+  [[ -n ${AWS_SESSION_TOKEN+x} ]] || AWS_SESSION_VALUE="$(container_env AWS_SESSION_TOKEN || true)"
+  [[ -n ${AWS_REGION+x} ]] || AWS_REGION_VALUE="$(container_env AWS_REGION || true)"
+  [[ -n ${DEBUG+x} ]] || DEBUG_VALUE="$(container_env DEBUG || true)"
+fi
+
+ENV_ARGS=(
+  -e "S3_BUCKET_NAME=$S3_BUCKET_VALUE"
+  -e "AWS_ACCESS_KEY_ID=$AWS_ACCESS_VALUE"
+  -e "AWS_SECRET_ACCESS_KEY=$AWS_SECRET_VALUE"
+  -e "AWS_SESSION_TOKEN=$AWS_SESSION_VALUE"
+  -e "AWS_REGION=$AWS_REGION_VALUE"
+  -e "DEBUG=$DEBUG_VALUE"
+)
+
+log 'Checking file storage before stopping Nucleus'
+docker run --rm \
+  --network "$NETWORK" \
+  --entrypoint node \
+  "${ENV_ARGS[@]}" \
+  -v "$CONFIG_FILE:/data/config.js:ro" \
+  "$IMAGE" -e '
+const config = require("/data/config.js");
+if (config.fileStrategy !== "s3") {
+  console.log("Local file storage does not require an S3 preflight check");
+} else if (!process.env.AWS_ACCESS_KEY_ID || !process.env.AWS_SECRET_ACCESS_KEY) {
+  throw new Error("S3 credentials are missing. Set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY before deploying.");
+} else {
+  const { ListObjectsCommand, S3Client } = require("@aws-sdk/client-s3");
+  const init = config.s3.init || {};
+  const client = new S3Client({
+    endpoint: init.endpoint,
+    forcePathStyle: init.s3ForcePathStyle,
+    region: process.env.AWS_REGION || "us-east-1",
+  });
+  client.send(new ListObjectsCommand({
+    Bucket: config.s3.bucketName || process.env.S3_BUCKET_NAME,
+    MaxKeys: 1,
+  })).then(() => {
+    console.log("S3 credentials and endpoint verified");
+  }).catch(err => {
+    console.error(`S3 preflight failed: ${err.message}`);
+    process.exit(1);
+  });
+}
+'
 
 if [[ $ORIGINAL_RUNNING -eq 1 ]]; then
   log "Stopping $CONTAINER for a consistent database backup"
@@ -167,11 +240,7 @@ docker run -d \
   --name "$CONTAINER" \
   -p "$HOST_PORT:8080" \
   --network "$NETWORK" \
-  -e "S3_BUCKET_NAME=${S3_BUCKET_NAME:-nucleus}" \
-  -e "AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}" \
-  -e "AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}" \
-  -e "AWS_REGION=${AWS_REGION:-garage}" \
-  -e "DEBUG=${DEBUG:-nucleus*}" \
+  "${ENV_ARGS[@]}" \
   -v "$DATA_DIR:/data" \
   -v "$CONFIG_FILE:/data/config.js:ro" \
   "$IMAGE" \
