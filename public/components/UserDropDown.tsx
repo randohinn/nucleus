@@ -44,6 +44,10 @@ class UserDropDown extends React.PureComponent<RouteComponentProps<void, void> &
     });
   }
 
+  private logout = () => {
+    window.location.assign('/rest/auth/logout');
+  }
+
   render() {
     return (
       <DropdownList
@@ -63,7 +67,7 @@ class UserDropDown extends React.PureComponent<RouteComponentProps<void, void> &
               <Item onActivate={this.goToMigrations}>Migrations</Item>
             ) : null
           }
-          <Item href="/rest/auth/logout">Logout</Item>
+          <Item onActivate={this.logout}>Logout</Item>
         </Group>
       </DropdownList>
     );
