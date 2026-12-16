@@ -5,7 +5,7 @@ import AkBanner from '@atlaskit/banner';
 import AkButton from '@atlaskit/button';
 import AkModalDialog from '@atlaskit/modal-dialog';
 import AkSpinner from '@atlaskit/spinner';
-import AkTabs from '@atlaskit/tabs';
+import ChevronRightIcon from '@atlaskit/icon/glyph/chevron-right';
 import DownloadIcon from '@atlaskit/icon/glyph/download';
 import WarningIcon from '@atlaskit/icon/glyph/warning';
 
@@ -26,8 +26,11 @@ interface PossiblePreReleaseVersion {
   preReleaseDate: string | null;
 }
 
+type VersionTab = 'released' | 'draft';
+
 interface ChannelVersionListState {
   loading: boolean;
+  activeVersionTab: VersionTab;
   temporaryVersions: ITemporarySave[];
   modalVersion: PossiblePreReleaseVersion | null;
   actionRunning: boolean;
@@ -37,6 +40,7 @@ interface ChannelVersionListState {
 export default class ChannelVersionList extends React.PureComponent<ChannelVersionListProps, ChannelVersionListState> {
   state = {
     loading: true,
+    activeVersionTab: 'released' as VersionTab,
     temporaryVersions: [],
     modalVersion: null as (PossiblePreReleaseVersion | null),
     modalOpen: false,
@@ -118,58 +122,63 @@ export default class ChannelVersionList extends React.PureComponent<ChannelVersi
     });
   }
 
-  getTabs = () => {
-    return [{
-      defaultSelected: true,
-      label: `Released (${this.props.channel.versions.length})`,
-      content: (
-        <div className={styles.versionGrid}>
-          {
-            this.props.channel.versions.length === 0
-            ? (
-              <div className={styles.emptyVersions}>
-                <strong>No released versions</strong>
-                <span>Published versions will appear here.</span>
-              </div>
-            ) : (
-              this.props.channel.versions.map(version => (
-                <button
-                  type="button"
-                  key={version.name}
-                  className={`${styles.versionSelect} ${version.dead ? styles.deadVersion : ''}`}
-                  onClick={this.showVersionModal(version)}
-                >
-                  <span className={styles.versionName}>{version.name}</span>
-                  <span className={styles.versionRollout}>{version.rollout}% rollout</span>
-                </button>
-              ))
-            )
-          }
+  private selectVersionTab = (activeVersionTab: VersionTab) => () => {
+    this.setState({ activeVersionTab });
+  }
+
+  private renderReleasedVersions() {
+    if (this.props.channel.versions.length === 0) {
+      return (
+        <div className={styles.emptyVersions}>
+          <strong>No released versions</strong>
+          <span>Published versions will appear here.</span>
         </div>
-      ),
-    }, {
-      label: `Draft (${this.state.temporaryVersions.length})`,
-      content: (
-        <div className={styles.versionGrid}>
-          {
-            this.state.temporaryVersions.length === 0
-            ? (
-              <div className={styles.emptyVersions}>
-                <strong>No draft versions</strong>
-                <span>Uploaded files that have not been published will appear here.</span>
-              </div>
-            ) : (
-              this.state.temporaryVersions.map(version => (
-                <button type="button" key={version.id} className={styles.versionSelect} onClick={this.showDraftVersionModal(version)}>
-                  <span className={styles.versionName}>{version.version}</span>
-                  <span className={styles.draftBadge}>Draft</span>
-                </button>
-              ))
-            )
-          }
+      );
+    }
+    return this.props.channel.versions.map(version => (
+      <button
+        type="button"
+        key={version.name}
+        className={`${styles.versionSelect} ${version.dead ? styles.deadVersion : ''}`}
+        onClick={this.showVersionModal(version)}
+      >
+        <span className={styles.versionMain}>
+          <span className={styles.versionName}>{version.name}</span>
+          <span className={styles.versionSubline}>{version.files.length} {version.files.length === 1 ? 'file' : 'files'}</span>
+        </span>
+        <span className={styles.versionSide}>
+          <span className={`${styles.versionRollout} ${version.rollout === 100 && !version.dead ? styles.fullRollout : ''}`}>
+            {version.dead ? 'Dead' : `${version.rollout}% rollout`}
+          </span>
+          <ChevronRightIcon label={`View version ${version.name}`} size="small" />
+        </span>
+      </button>
+    ));
+  }
+
+  private renderDraftVersions() {
+    if (this.state.temporaryVersions.length === 0) {
+      return (
+        <div className={styles.emptyVersions}>
+          <strong>No draft versions</strong>
+          <span>Uploaded files that have not been published will appear here.</span>
         </div>
-      ),
-    }];
+      );
+    }
+    return this.state.temporaryVersions.map(version => (
+      <button type="button" key={version.id} className={styles.versionSelect} onClick={this.showDraftVersionModal(version)}>
+        <span className={styles.versionMain}>
+          <span className={styles.versionName}>{version.version}</span>
+          <span className={styles.versionSubline}>
+            {version.platform} · {version.arch} · {version.filenames.length} {version.filenames.length === 1 ? 'file' : 'files'}
+          </span>
+        </span>
+        <span className={styles.versionSide}>
+          <span className={styles.draftBadge}>Draft</span>
+          <ChevronRightIcon label={`Review draft ${version.version}`} size="small" />
+        </span>
+      </button>
+    ));
   }
 
   private fileExt(fileName) {
@@ -212,6 +221,7 @@ export default class ChannelVersionList extends React.PureComponent<ChannelVersi
       await this.props.updateApps(false);
       this.setState({
         actionRunning: false,
+        activeVersionTab: 'released',
         modalOpen: false,
       });
     }
@@ -325,25 +335,44 @@ export default class ChannelVersionList extends React.PureComponent<ChannelVersi
           latestDraft
           ? (
             <div className={styles.publishBanner}>
-              <AkBanner icon={<WarningIcon label="Unpublished version" />} isOpen>
-                <div className={styles.publishBannerContent}>
-                  <span>Version <strong>{latestDraft.version}</strong> is ready to be published.</span>
-                  <AkButton
-                    appearance="primary"
-                    onClick={this.showDraftVersionModal(latestDraft)}
-                    isDisabled={this.state.actionRunning || this.props.hasPendingMigration}
-                  >
-                    Review &amp; Publish
-                  </AkButton>
-                </div>
-              </AkBanner>
+              <WarningIcon label="Unpublished version" size="small" />
+              <div className={styles.publishBannerContent}>
+                <span>Version <strong>{latestDraft.version}</strong> is ready to be published.</span>
+                <AkButton
+                  appearance="primary"
+                  onClick={this.showDraftVersionModal(latestDraft)}
+                  isDisabled={this.state.actionRunning || this.props.hasPendingMigration}
+                >
+                  Review &amp; Publish
+                </AkButton>
+              </div>
             </div>
           )
           : null
         }
-        <AkTabs
-          tabs={this.getTabs()}
-        />
+        <div className={styles.versionTabs} aria-label="Version status">
+          <button
+            type="button"
+            className={`${styles.versionTab} ${this.state.activeVersionTab === 'released' ? styles.activeVersionTab : ''}`}
+            onClick={this.selectVersionTab('released')}
+            aria-pressed={this.state.activeVersionTab === 'released'}
+          >
+            <span>Released</span>
+            <span className={styles.versionTabCount}>{this.props.channel.versions.length}</span>
+          </button>
+          <button
+            type="button"
+            className={`${styles.versionTab} ${this.state.activeVersionTab === 'draft' ? styles.activeVersionTab : ''}`}
+            onClick={this.selectVersionTab('draft')}
+            aria-pressed={this.state.activeVersionTab === 'draft'}
+          >
+            <span>Drafts</span>
+            <span className={styles.versionTabCount}>{this.state.temporaryVersions.length}</span>
+          </button>
+        </div>
+        <div className={styles.versionGrid}>
+          {this.state.activeVersionTab === 'released' ? this.renderReleasedVersions() : this.renderDraftVersions()}
+        </div>
         {
           this.state.modalVersion
           ? (

@@ -6,7 +6,7 @@ import AkButton from '@atlaskit/button';
 import AkFieldBase, { Label as AkLabel } from '@atlaskit/field-base';
 import AkFieldText from '@atlaskit/field-text';
 import { MultiSelectStateless as AkMultiSelect } from '@atlaskit/multi-select';
-import AkTabs from '@atlaskit/tabs';
+import AddIcon from '@atlaskit/icon/glyph/add';
 
 import ChannelVersionList from './ChannelVersionList';
 import HelpHeader from './HelpHeader';
@@ -34,6 +34,8 @@ interface AppPageState {
   loading: boolean;
   resetting: boolean;
   newChannelName: string;
+  selectedChannelId: string | null;
+  creatingChannel: boolean;
   isTeamListOpen: boolean;
   teamFilterValue: string;
   teamUpdating: boolean;
@@ -50,6 +52,8 @@ class AppPage extends React.PureComponent<AppPageReduxProps & AppPageReduxDispat
     loading: false,
     resetting: false,
     newChannelName: '',
+    selectedChannelId: null as string | null,
+    creatingChannel: false,
     isTeamListOpen: false,
     teamFilterValue: '',
     teamUpdating: false,
@@ -147,32 +151,38 @@ class AppPage extends React.PureComponent<AppPageReduxProps & AppPageReduxDispat
 
   createChannel = async () => {
     const app = this.getApp();
-    if (!app) return;
+    const name = this.state.newChannelName.trim();
+    if (!app || !name || this.state.loading || this.props.hasPendingMigration) return;
     this.setState({
       loading: true,
     });
     try {
-      const newChannel = await (await fetch(
+      const response = await fetch(
         `/rest/app/${app.id}/channel`,
         {
           method: 'POST',
           credentials: 'include',
-          body: JSON.stringify({
-            name: this.state.newChannelName,
-          }),
+          body: JSON.stringify({ name }),
           headers: new Headers({
             'Content-Type': 'application/json',
           }),
         },
-      )).json();
+      );
+      if (!response.ok) throw new Error('Failed to create the channel');
+      const newChannel = await response.json();
       const newApp = Object.assign({}, app);
       newApp.channels.push(newChannel);
       this.props.setApps(this.props.apps.map((tApp) => {
         if (tApp.id !== newApp.id) return tApp;
         return newApp;
       }));
+      this.setState({
+        creatingChannel: false,
+        newChannelName: '',
+        selectedChannelId: newChannel.id,
+      });
     } catch (err) {
-      // Ignore
+      alert(err.message || 'Failed to create the channel');
     } finally {
       this.setState({
         loading: false,
@@ -205,6 +215,10 @@ class AppPage extends React.PureComponent<AppPageReduxProps & AppPageReduxDispat
         if (tApp.id !== newApp.id) return tApp;
         return newApp;
       }));
+      this.setState({
+        creatingChannel: false,
+        selectedChannelId: null,
+      });
     } catch (err) {
       alert(err.message || 'Failed to delete the channel');
     } finally {
@@ -219,32 +233,86 @@ class AppPage extends React.PureComponent<AppPageReduxProps & AppPageReduxDispat
     return this.props.apps.find(app => app.slug === this.props.routeParams.appSlug);
   }
 
-  getTabs() {
-    const app = this.getApp();
-    const channels = app.channels.sort((a, b) => {
-      return a.name.localeCompare(b.name);
-    }).map((channel, index) => {
-      return {
-        defaultSelected: index === 0,
-        label: channel.name,
-        content: (
-          <div className={styles.tab}>
-            <h5>Versions</h5>
-            <div className={styles.versionsCard}>
-              <ChannelVersionList
-                app={app}
-                channel={channel}
-                baseUpdateUrl={this.props.baseUpdateUrl}
-                updateApps={this.fetchApps}
-                hasPendingMigration={this.props.hasPendingMigration}
-              />
-            </div>
-            <details className={styles.usageAccordion}>
-              <summary className={styles.usageSummary}>Usage Examples</summary>
-              <div className={styles.usageContent}>
-                <h5>Updater Usage</h5>
-                <div className={styles.codeCard}>
-                  <Highlight className="javascript">
+  private selectChannel = (channelId: string) => () => {
+    this.setState({
+      creatingChannel: false,
+      selectedChannelId: channelId,
+    });
+  }
+
+  private showNewChannel = () => {
+    this.setState({
+      creatingChannel: true,
+      selectedChannelId: null,
+    });
+  }
+
+  private hideNewChannel = () => {
+    this.setState({ creatingChannel: false });
+  }
+
+  private renderNewChannel(hasChannels: boolean) {
+    return (
+      <div className={styles.newChannel}>
+        <div>
+          <div className={styles.eyebrow}>New release channel</div>
+          <h3>Create a channel</h3>
+          <p>Separate release streams such as stable, beta, and nightly. Each channel has its own versions, files, and update URLs.</p>
+        </div>
+        <AkFieldText
+          label="Channel name"
+          placeholder="For example, Stable"
+          shouldFitContainer
+          required
+          value={this.state.newChannelName}
+          onChange={this.saveChannelName}
+        />
+        <div className={styles.newChannelActions}>
+          <AkButton
+            appearance="primary"
+            onClick={this.createChannel}
+            isDisabled={!this.state.newChannelName.trim() || this.props.hasPendingMigration}
+          >
+            Create channel
+          </AkButton>
+          {hasChannels ? <AkButton appearance="subtle" onClick={this.hideNewChannel}>Cancel</AkButton> : null}
+        </div>
+      </div>
+    );
+  }
+
+  private renderChannel(app: NucleusApp, channel: NucleusChannel) {
+    return (
+      <div className={styles.channelView}>
+        <div className={styles.channelContentHeader}>
+          <div>
+            <span className={styles.channelLabel}>Release channel</span>
+            <h3>{channel.name}</h3>
+          </div>
+          <div className={styles.channelId}>
+            <span>Channel ID</span>
+            <code>{channel.id}</code>
+          </div>
+        </div>
+        <div className={styles.versionsHeader}>
+          <h3>Versions</h3>
+          <p>Review released versions and publish uploaded drafts.</p>
+        </div>
+        <div className={styles.versionsCard}>
+          <ChannelVersionList
+            app={app}
+            channel={channel}
+            baseUpdateUrl={this.props.baseUpdateUrl}
+            updateApps={this.fetchApps}
+            hasPendingMigration={this.props.hasPendingMigration}
+          />
+        </div>
+        <details className={styles.usageAccordion}>
+          <summary className={styles.usageSummary}>Usage examples</summary>
+          <div className={styles.usageContent}>
+            <h5>Updater Usage</h5>
+            <div className={styles.codeCard}>
+              <Highlight className="javascript">
 {`import { app, autoUpdater } from 'electron';
 
 const DOMAIN = '${this.props.baseUpdateUrl}';
@@ -253,11 +321,11 @@ autoUpdater.setFeedURL({
   url: \`$\{DOMAIN\}/${app.slug}/${channel.id}/$\{process.platform\}/$\{process.arch\}$\{suffix\}\`,
   serverType: 'json',
 });`}
-                  </Highlight>
-                </div>
-                <h5>Publisher Usage (Electron Forge &gt;= 6)</h5>
-                <div className={styles.codeCard}>
-                  <Highlight className="javascript">
+              </Highlight>
+            </div>
+            <h5>Publisher Usage (Electron Forge &gt;= 6)</h5>
+            <div className={styles.codeCard}>
+              <Highlight className="javascript">
 {`const forgeConfig = {
   // More config
   publishers: [
@@ -273,63 +341,45 @@ autoUpdater.setFeedURL({
   ]
   // More config
 };`}
-                  </Highlight>
-                </div>
-                <h5>Latest Release Download</h5>
-                <div className={styles.codeCard} style={{ fontSize: 14, fontFamily: '"SFMono-Medium", "SF Mono", "Segoe UI Mono", "Roboto Mono", "Ubuntu Mono", Menlo, Courier, monospace' }}>
-                  <p>The latest release in this channel which is set to 100% rollout will be available at:</p>
-                  <p>{`${this.props.baseUpdateUrl}/${app.slug}/${channel.id}/latest/{platform}/{arch}/${app.name}.{extension}`}</p>
-                  <br />
-                  <p>For example, your .EXE installer</p>
-                  <p>{`${this.props.baseUpdateUrl}/${app.slug}/${channel.id}/latest/win32/x64/${app.name}.exe`}</p>
-                </div>
-                <h5>Yum Repo Usage</h5>
-                <div className={styles.codeCard}>
-                  <Highlight className="bash">
+              </Highlight>
+            </div>
+            <h5>Latest Release Download</h5>
+            <div className={styles.codeCard} style={{ fontSize: 14, fontFamily: '"SFMono-Medium", "SF Mono", "Segoe UI Mono", "Roboto Mono", "Ubuntu Mono", Menlo, Courier, monospace' }}>
+              <p>The latest release in this channel which is set to 100% rollout will be available at:</p>
+              <p>{`${this.props.baseUpdateUrl}/${app.slug}/${channel.id}/latest/{platform}/{arch}/${app.name}.{extension}`}</p>
+              <br />
+              <p>For example, your .EXE installer</p>
+              <p>{`${this.props.baseUpdateUrl}/${app.slug}/${channel.id}/latest/win32/x64/${app.name}.exe`}</p>
+            </div>
+            <h5>Yum Repo Usage</h5>
+            <div className={styles.codeCard}>
+              <Highlight className="bash">
 {`wget "${this.props.baseUpdateUrl}/${app.slug}/${channel.id}/linux/${app.slug}.repo"
 sudo mv "${app.slug}.repo" "/etc/yum.repos.d/${app.slug}.repo"
 rpm --import ${this.props.baseUpdateUrl}/public.key
 yum install <package-name>`}
-                  </Highlight>
-                </div>
-                <h5>Apt Repo Usage</h5>
-                <div className={styles.codeCard}>
-                  <Highlight className="bash">
+              </Highlight>
+            </div>
+            <h5>Apt Repo Usage</h5>
+            <div className={styles.codeCard}>
+              <Highlight className="bash">
 {`sudo sh -c 'echo "deb \"${this.props.baseUpdateUrl}/${app.slug}/${channel.id}/linux/debian/\" binary/" > /etc/apt/sources.list.d/${app.slug}.list'
 wget -O - ${this.props.baseUpdateUrl}/public.key | sudo apt-key add -
 sudo apt-get update
 sudo apt-get install <package-name>`}
-                  </Highlight>
-                </div>
-              </div>
-            </details>
-            <div className={styles.dangerZone}>
-              <div>
-                <h5>Danger Zone</h5>
-                <p>Deleting this channel will permanently delete all of its releases and files.</p>
-              </div>
-              <AkButton appearance="danger" onClick={() => this.deleteChannel(channel)} isDisabled={this.props.hasPendingMigration}>Delete Channel</AkButton>
+              </Highlight>
             </div>
           </div>
-        ),
-      };
-    });
-    return channels.concat({
-      label: '+ New',
-      content: (
-        <div className={styles.newChannel}>
+        </details>
+        <div className={styles.dangerZone}>
           <div>
-            <h3>Create a channel</h3>
-            <p>Channels let you separate release streams such as stable, beta, and nightly.</p>
+            <h5>Danger zone</h5>
+            <p>Deleting this channel will permanently delete all of its releases and files.</p>
           </div>
-          <AkFieldText label="Channel name" placeholder="E.g. Stable" shouldFitContainer required onChange={this.saveChannelName} />
-          <div className={styles.newChannelActions}>
-            <AkButton appearance="primary" onClick={this.createChannel} isDisabled={this.props.hasPendingMigration}>Create Channel</AkButton>
-          </div>
+          <AkButton appearance="danger" onClick={() => this.deleteChannel(channel)} isDisabled={this.props.hasPendingMigration}>Delete channel</AkButton>
         </div>
-      ),
-      defaultSelected: channels.length === 0,
-    });
+      </div>
+    );
   }
 
   resetToken = async () => {
@@ -373,6 +423,10 @@ sudo apt-get install <package-name>`}
 
   render() {
     const app = this.getApp();
+    const channels = app ? app.channels.slice().sort((a, b) => a.name.localeCompare(b.name)) : [];
+    const selectedChannel = this.state.creatingChannel ? null : (
+      channels.find(channel => channel.id === this.state.selectedChannelId) || channels[0] || null
+    );
 
     return (
       <div>
@@ -443,11 +497,42 @@ sudo apt-get install <package-name>`}
                     <h2>Channels</h2>
                     <p>Review releases, download files, and manage each release stream.</p>
                   </div>
-                  <span className={styles.count}>{app.channels.length} {app.channels.length === 1 ? 'channel' : 'channels'}</span>
+                  <div className={styles.sectionActions}>
+                    <span className={styles.count}>{channels.length} {channels.length === 1 ? 'channel' : 'channels'}</span>
+                    <button
+                      type="button"
+                      className={styles.addChannelButton}
+                      onClick={this.showNewChannel}
+                      disabled={this.props.hasPendingMigration}
+                    >
+                      <AddIcon label="New channel" size="small" />
+                      <span>New channel</span>
+                    </button>
+                  </div>
                 </div>
-                <AkTabs
-                  tabs={this.getTabs()}
-                />
+                {
+                  channels.length > 0
+                  ? (
+                    <div className={styles.channelTabs} aria-label="Release channels">
+                      {channels.map(channel => (
+                        <button
+                          type="button"
+                          key={channel.id}
+                          className={`${styles.channelTab} ${selectedChannel && selectedChannel.id === channel.id ? styles.activeChannelTab : ''}`}
+                          onClick={this.selectChannel(channel.id)}
+                          aria-pressed={!!selectedChannel && selectedChannel.id === channel.id}
+                        >
+                          <span>{channel.name}</span>
+                          <span className={styles.channelTabCount}>{channel.versions.length}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )
+                  : null
+                }
+                <div className={styles.channelContent} key={this.state.creatingChannel ? 'new-channel' : (selectedChannel && selectedChannel.id) || 'empty-channel'}>
+                  {selectedChannel ? this.renderChannel(app, selectedChannel) : this.renderNewChannel(channels.length > 0)}
+                </div>
               </section>
               <div className={styles.secondaryGrid}>
                 <section className={styles.panel}>

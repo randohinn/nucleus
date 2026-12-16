@@ -10,27 +10,98 @@
 }
 
 .publishBanner {
+  align-items: center;
+  background: #fff8e6;
+  border: 1px solid #f5cd47;
+  border-radius: 8px;
+  color: #172b4d;
+  display: flex;
+  gap: 10px;
   margin: 0 0 16px;
+  padding: 12px 14px;
+
+  > span {
+    color: #974f0c;
+    display: flex;
+    flex-shrink: 0;
+  }
 
   .publishBannerContent {
     align-items: center;
     display: flex;
+    flex: 1;
     flex-wrap: wrap;
-    gap: 16px;
+    font-size: 13px;
+    gap: 12px 16px;
     justify-content: space-between;
+    line-height: 1.5;
   }
 }
 
+.versionTabs {
+  background: #f0f4f9;
+  border-radius: 8px;
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  max-width: 100%;
+  padding: 4px;
+}
+
+.versionTab {
+  align-items: center;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: #5e6c84;
+  cursor: pointer;
+  display: flex;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 7px;
+  justify-content: center;
+  min-height: 34px;
+  padding: 6px 10px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.7);
+    color: #172b4d;
+  }
+
+  &:focus {
+    outline: 3px solid rgba(15, 74, 163, 0.25);
+    outline-offset: 1px;
+  }
+}
+
+.activeVersionTab {
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(9, 30, 66, 0.12);
+  color: #172b4d;
+
+  &:hover {
+    background: #ffffff;
+  }
+}
+
+.versionTabCount {
+  color: #6b778c;
+  font-size: 11px;
+  font-weight: 500;
+}
+
 .versionGrid {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   width: 100%;
 }
 
 .versionSelect {
-  align-items: flex-start;
+  align-items: center;
   appearance: none;
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -39,19 +110,18 @@
   color: #172b4d;
   cursor: pointer;
   display: flex;
-  flex-direction: column;
   font-family: inherit;
-  justify-content: center;
-  min-height: 76px;
-  padding: 14px 16px;
+  gap: 16px;
+  justify-content: space-between;
+  min-height: 66px;
+  padding: 12px 14px 12px 16px;
   text-align: left;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
   width: 100%;
 
   &:hover {
-    border-color: #0f4aa3;
-    box-shadow: 0 4px 12px rgba(9, 30, 66, 0.1);
-    transform: translateY(-2px);
+    background: #f6f8fb;
+    border-color: #b3c6e7;
   }
 
   &:focus {
@@ -61,41 +131,81 @@
   }
 }
 
+.versionMain {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
 .versionName {
   font-size: 15px;
   font-weight: 600;
+  line-height: 20px;
   overflow-wrap: anywhere;
 }
 
-.versionRollout {
+.versionSubline {
   color: #6b778c;
   font-size: 12px;
-  margin-top: 6px;
+  line-height: 16px;
+}
+
+.versionSide {
+  align-items: center;
+  color: #6b778c;
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+
+  > span:last-child {
+    display: flex;
+  }
+}
+
+.versionRollout {
+  background: #f0f4f9;
+  border-radius: 10px;
+  color: #42526e;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.fullRollout {
+  background: #e3fcef;
+  color: #006644;
 }
 
 .deadVersion {
   background: #fff7f6;
   border-color: #ffbdad;
-  color: #bf2600;
 
   .versionName {
+    color: #bf2600;
     text-decoration: line-through;
   }
 
+  .versionSubline {
+    color: #bf2600;
+  }
+
   .versionRollout {
+    background: #ffebe6;
     color: #bf2600;
   }
 }
 
 .draftBadge {
   background: #e6effc;
-  border-radius: 4px;
+  border-radius: 10px;
   color: #0f4aa3;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  margin-top: 8px;
-  padding: 3px 6px;
+  padding: 3px 8px;
   text-transform: uppercase;
 }
 
@@ -107,7 +217,6 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  grid-column: 1 / -1;
   padding: 24px;
 
   strong {
@@ -250,6 +359,30 @@
 }
 
 @media (max-width: 600px) {
+  .publishBannerContent {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .versionTabs {
+    display: flex;
+    width: 100%;
+  }
+
+  .versionTab {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .versionSelect {
+    gap: 10px;
+    padding-left: 12px;
+  }
+
+  .versionSide {
+    gap: 8px;
+  }
+
   .fileDownloadGrid {
     grid-template-columns: 1fr;
   }
@@ -257,12 +390,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .versionSelect,
+  .versionTab,
   .fileDownloadContainer .fileDownload,
   .versionModalSpinner {
     transition: none;
-  }
-
-  .versionSelect:hover {
-    transform: none;
   }
 }
