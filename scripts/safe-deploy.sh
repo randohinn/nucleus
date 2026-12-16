@@ -46,6 +46,7 @@ restore_container() {
         docker start "$CONTAINER" >/dev/null || true
       fi
     elif [[ $ORIGINAL_EXISTS -eq 1 && $ORIGINAL_RUNNING -eq 1 ]]; then
+      printf 'Restarting the previous container...\n' >&2
       docker start "$CONTAINER" >/dev/null 2>&1 || true
     fi
   fi
@@ -60,6 +61,11 @@ command -v docker >/dev/null 2>&1 || {
   echo 'Docker is required.' >&2
   exit 1
 }
+if [[ ${EUID} -eq 0 && -n "${SUDO_USER:-}" ]]; then
+  echo 'Run this script without sudo so it uses your normal home directory and configuration.' >&2
+  echo 'The database backup is written through Docker and does not require sudo.' >&2
+  exit 1
+fi
 [[ -f "$CONFIG_FILE" ]] || {
   echo "Config not found: $CONFIG_FILE" >&2
   exit 1
@@ -95,6 +101,18 @@ if (config.port !== 8080) {
 console.log("Config verified: /data/nucleus.sqlite");
 '
 
+log 'Verifying database backup access'
+docker run --rm \
+  --entrypoint node \
+  -v "$DATA_DIR:/data" \
+  "$IMAGE" -e '
+const fs = require("fs");
+const testFile = `/data/.nucleus-deploy-check-${process.pid}-${Date.now()}`;
+fs.writeFileSync(testFile, "");
+fs.unlinkSync(testFile);
+console.log("Database backup directory is writable");
+'
+
 app_count() {
   docker run --rm \
     --entrypoint node \
@@ -127,7 +145,14 @@ if [[ $ORIGINAL_RUNNING -eq 1 ]]; then
 fi
 
 log 'Backing up the database'
-cp "$DB_FILE" "$BACKUP_FILE"
+docker run --rm \
+  --entrypoint node \
+  -v "$DATA_DIR:/data" \
+  -e "BACKUP_FILE=/data/$(basename "$BACKUP_FILE")" \
+  "$IMAGE" -e '
+const fs = require("fs");
+fs.copyFileSync("/data/nucleus.sqlite", process.env.BACKUP_FILE, fs.constants.COPYFILE_EXCL);
+'
 [[ -s "$BACKUP_FILE" ]]
 cmp -s "$DB_FILE" "$BACKUP_FILE"
 printf 'Verified backup: %s\n' "$BACKUP_FILE"
@@ -180,5 +205,5 @@ fi
 
 SUCCESS=1
 trap - EXIT
-log 'Deployment completed without changing the database file'
+log 'Deployment completed; the existing database and backup are retained'
 printf 'Image: %s\nContainer: %s\nBackup: %s\n' "$IMAGE" "$CONTAINER" "$BACKUP_FILE"

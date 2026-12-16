@@ -121,35 +121,49 @@ export default class ChannelVersionList extends React.PureComponent<ChannelVersi
   getTabs = () => {
     return [{
       defaultSelected: true,
-      label: 'Released',
+      label: `Released (${this.props.channel.versions.length})`,
       content: (
-        <div style={{ width: '100%' }}>
+        <div className={styles.versionGrid}>
           {
             this.props.channel.versions.length === 0
-            ? <h5>No Released Versions</h5>
-            : (
-              this.props.channel.versions.map((version, index) => (
-                <div key={index} className={styles.versionSelect} onClick={this.showVersionModal(version)} style={{ color: version.dead ? 'red' : 'inherit', textDecoration: version.dead ? 'line-through' : '' }}>
-                  {version.name}
-                  <span className={styles.versionRolloutSuper}>{version.rollout}%</span>
-                </div>
+            ? (
+              <div className={styles.emptyVersions}>
+                <strong>No released versions</strong>
+                <span>Published versions will appear here.</span>
+              </div>
+            ) : (
+              this.props.channel.versions.map(version => (
+                <button
+                  type="button"
+                  key={version.name}
+                  className={`${styles.versionSelect} ${version.dead ? styles.deadVersion : ''}`}
+                  onClick={this.showVersionModal(version)}
+                >
+                  <span className={styles.versionName}>{version.name}</span>
+                  <span className={styles.versionRollout}>{version.rollout}% rollout</span>
+                </button>
               ))
             )
           }
         </div>
       ),
     }, {
-      label: 'Draft',
+      label: `Draft (${this.state.temporaryVersions.length})`,
       content: (
-        <div style={{ width: '100%' }}>
+        <div className={styles.versionGrid}>
           {
             this.state.temporaryVersions.length === 0
-            ? <h5>No Draft Versions</h5>
-            : (
-              this.state.temporaryVersions.map((version, index) => (
-                <div key={index} className={styles.versionSelect} onClick={this.showDraftVersionModal(version)}>
-                  {version.version}
-                </div>
+            ? (
+              <div className={styles.emptyVersions}>
+                <strong>No draft versions</strong>
+                <span>Uploaded files that have not been published will appear here.</span>
+              </div>
+            ) : (
+              this.state.temporaryVersions.map(version => (
+                <button type="button" key={version.id} className={styles.versionSelect} onClick={this.showDraftVersionModal(version)}>
+                  <span className={styles.versionName}>{version.version}</span>
+                  <span className={styles.draftBadge}>Draft</span>
+                </button>
               ))
             )
           }
@@ -293,7 +307,7 @@ export default class ChannelVersionList extends React.PureComponent<ChannelVersi
 
   render() {
     if (this.state.loading) {
-      return <AkSpinner size={40} />;
+      return <div className={styles.loading}><AkSpinner size={40} /></div>;
     }
     let foundIndex = -1;
     this.props.channel.versions.forEach((version, index) => {
@@ -306,7 +320,7 @@ export default class ChannelVersionList extends React.PureComponent<ChannelVersi
     }) : false;
     const latestDraft = this.state.temporaryVersions[this.state.temporaryVersions.length - 1];
     return (
-      <div style={{ width: '100%' }}>
+      <div className={styles.versionsContainer}>
         {
           latestDraft
           ? (
@@ -334,14 +348,11 @@ export default class ChannelVersionList extends React.PureComponent<ChannelVersi
           this.state.modalVersion
           ? (
             <AkModalDialog
-              header={<h4 style={{ marginBottom: 0 }}>Version: {this.state.modalVersion.version.name}</h4>}
-              footer={<div style={{ textAlign: 'right' }}>
+              header={<h4 className={styles.modalTitle}>Version: {this.state.modalVersion.version.name}</h4>}
+              footer={<div className={styles.modalActions}>
                 { !this.state.modalVersion.isPreRelease && hasFullRolloutAfter ? this.killButton : null }
-                { !this.state.modalVersion.isPreRelease && hasFullRolloutAfter ? <div style={{ marginRight: 8, display: 'inline-block' }} /> : null }
                 <AkButton appearance="primary" onClick={this.closeModal} isDisabled={this.state.actionRunning}>Done</AkButton>
-                { this.state.modalVersion.isPreRelease ? <div style={{ marginRight: 8, display: 'inline-block' }} /> : null }
                 { this.state.modalVersion.isPreRelease ? <AkButton appearance="primary" onClick={this.release} isDisabled={this.state.actionRunning || this.props.hasPendingMigration}>Release</AkButton> : null }
-                { this.state.modalVersion.isPreRelease ? <div style={{ marginRight: 8, display: 'inline-block' }} /> : null }
                 { this.state.modalVersion.isPreRelease ? <AkButton appearance="danger" onClick={this.delete} isDisabled={this.state.actionRunning || this.props.hasPendingMigration}>Delete</AkButton> : null }
               </div>}
               isOpen={this.state.modalOpen}
@@ -383,21 +394,28 @@ export default class ChannelVersionList extends React.PureComponent<ChannelVersi
                     {
                       this.state.modalVersion.version.rollout !== 100 && !this.state.modalVersion.version.dead
                       ? (
-                        <a
-                          href="javascript: void"
-                          style={{ marginLeft: 8, cursor: this.props.hasPendingMigration ? 'not-allowed' : 'pointer' }}
-                          onClick={this.props.hasPendingMigration ? () => {} : this.modifyRollout}
+                        <button
+                          type="button"
+                          className={styles.editRollout}
+                          disabled={this.props.hasPendingMigration}
+                          onClick={this.modifyRollout}
                         >
                           Edit
-                        </a>
+                        </button>
                       ) : null
                     }
                   </div>
                 )
               }
-              {
-                this.state.modalVersion.version.files.map((file, index) => (
-                  <div key={index} className={styles.fileDownloadContainer} onClick={this.download(file)}>
+              <div className={styles.fileDownloadGrid}>
+                {this.state.modalVersion.version.files.map(file => (
+                  <button
+                    type="button"
+                    key={`${file.fileName}-${file.platform}-${file.arch}`}
+                    className={styles.fileDownloadContainer}
+                    onClick={this.download(file)}
+                    aria-label={`Download ${file.fileName}`}
+                  >
                     <div className={styles.fileDownload}>
                       <div className={styles.fileName}>
                         <DownloadIcon label="Download" />
@@ -409,9 +427,9 @@ export default class ChannelVersionList extends React.PureComponent<ChannelVersi
                         <span>Ext: {this.fileExt(file.fileName)}</span>
                       </div>
                     </div>
-                  </div>
-                ))
-              }
+                  </button>
+                ))}
+              </div>
             </AkModalDialog>
           )
           : null

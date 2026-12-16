@@ -1,58 +1,166 @@
 .container {
-  margin-top: 16px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(9, 30, 66, 0.04);
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 24px;
+}
 
-  .createWebHookContainer {
-    display: flex;
-  
-    .createWebHookInput {
-      flex: 1;
-      display: flex;
+.sectionHeader {
+  align-items: flex-start;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  margin-bottom: 20px;
+
+  h2 {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+
+  p {
+    color: #6b778c;
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 6px 0 0;
+  }
+}
+
+.count {
+  background: #e6effc;
+  border-radius: 20px;
+  color: #0f4aa3;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+}
+
+.webHookList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.noWebHooks {
+  background: #f6f8fb;
+  border: 1px dashed #c1c7d0;
+  border-radius: 8px;
+  color: #6b778c;
+  font-size: 13px;
+  padding: 16px;
+  text-align: center;
+}
+
+.webHook {
+  align-items: center;
+  background: #f6f8fb;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 12px;
+}
+
+.webHookDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.webHookStatus {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+
+  > span {
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 3px 6px;
+    text-transform: uppercase;
+  }
+
+  .registeredStatus {
+    background: #e3fcef;
+    color: #006644;
+  }
+
+  .failedStatus {
+    background: #ffebe6;
+    color: #bf2600;
+  }
+}
+
+.url {
+  color: #42526e;
+  font-family: "SFMono-Medium", "SF Mono", "Segoe UI Mono", "Roboto Mono", "Ubuntu Mono", Menlo, Courier, monospace;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.webHookActions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.createWebHookContainer {
+  align-items: flex-end;
+  display: flex;
+  gap: 12px;
+
+  .createWebHookInput {
+    display: grid;
+    flex: 1;
+    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-width: 0;
+
+    > div {
+      min-width: 0;
 
       > div {
-        flex: 1;
-        padding-right: 16px;
+        width: 100%;
+      }
+    }
+  }
 
-        > div {
-          width: 100%;
-        }
-      }
-    }
-  
-    .createWebHookButton {
-      display: flex;
-      align-items: flex-end;
-      padding-bottom: 4px;
-    }
-  }
-  
-  .webHookList {
-    margin-top: 8px;
-  
-    .webHook {
-      padding: 2px 8px;
-      display: flex;
-      align-items: center;
-  
-      > :first-child {
-        margin-left: 0;
-        margin-right: 8px;
-      }
-  
-      > .url {
-        flex: 1;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-  
-      > :not(.url) {
-        margin-left: 8px;
-      }
-    }
-  }
-  
-  .verticalSpinner {
+  .createWebHookButton {
+    align-items: flex-end;
     display: flex;
-    width: 53.19px;
-    justify-content: center;
+    padding-bottom: 4px;
+  }
+}
+
+.verticalSpinner {
+  display: flex;
+  justify-content: center;
+  width: 53.19px;
+}
+
+@media (max-width: 700px) {
+  .webHook,
+  .createWebHookContainer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .createWebHookContainer .createWebHookInput {
+    grid-template-columns: 1fr;
+  }
+
+  .createWebHookContainer .createWebHookButton {
+    align-items: flex-start;
   }
 }

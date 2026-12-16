@@ -230,7 +230,7 @@ class AppPage extends React.PureComponent<AppPageReduxProps & AppPageReduxDispat
         content: (
           <div className={styles.tab}>
             <h5>Versions</h5>
-            <div className={styles.codeCard}>
+            <div className={styles.versionsCard}>
               <ChannelVersionList
                 app={app}
                 channel={channel}
@@ -303,9 +303,11 @@ sudo apt-get install <package-name>`}
                 </div>
               </div>
             </details>
-            <h5>Danger Zone</h5>
-            <div className={styles.codeCard}>
-              <p>Deleting this channel will permanently delete all of its releases and files.</p>
+            <div className={styles.dangerZone}>
+              <div>
+                <h5>Danger Zone</h5>
+                <p>Deleting this channel will permanently delete all of its releases and files.</p>
+              </div>
               <AkButton appearance="danger" onClick={() => this.deleteChannel(channel)} isDisabled={this.props.hasPendingMigration}>Delete Channel</AkButton>
             </div>
           </div>
@@ -315,10 +317,15 @@ sudo apt-get install <package-name>`}
     return channels.concat({
       label: '+ New',
       content: (
-        <div style={{ flex: 1 }}>
-          <AkFieldText label="Name" placeholder="E.g. Stable" shouldFitContainer required onChange={this.saveChannelName} />
-          <div style={{ height: 8 }} />
-          <AkButton appearance="primary" onClick={this.createChannel} isDisabled={this.props.hasPendingMigration}>Create</AkButton>
+        <div className={styles.newChannel}>
+          <div>
+            <h3>Create a channel</h3>
+            <p>Channels let you separate release streams such as stable, beta, and nightly.</p>
+          </div>
+          <AkFieldText label="Channel name" placeholder="E.g. Stable" shouldFitContainer required onChange={this.saveChannelName} />
+          <div className={styles.newChannelActions}>
+            <AkButton appearance="primary" onClick={this.createChannel} isDisabled={this.props.hasPendingMigration}>Create Channel</AkButton>
+          </div>
         </div>
       ),
       defaultSelected: channels.length === 0,
@@ -374,10 +381,20 @@ sudo apt-get install <package-name>`}
           !this.state.loading && this.props.apps ?
           (
             app
-            ? <div>
-              <h3 style={{ marginBottom: 8 }}>{app.name}</h3>
-              <div style={{ display: 'flex' }}>
-                <div className={styles.tokenContainer}>
+            ? <div className={styles.appPage}>
+              <header className={styles.appHeader}>
+                <div>
+                  <div className={styles.eyebrow}>Application</div>
+                  <h1>{app.name}</h1>
+                  <p>Manage release channels, application access, and integrations.</p>
+                </div>
+                <div className={styles.appMeta}>
+                  <span>Application slug</span>
+                  <code>{app.slug}</code>
+                </div>
+              </header>
+              <div className={styles.settingsGrid}>
+                <section className={styles.panel}>
                   <HelpHeader
                     title="API Token"
                     help={
@@ -389,68 +406,87 @@ sudo apt-get install <package-name>`}
                     }
                     position="right top"
                   />
-                  <AkFieldBase isLoading={this.state.resetting} isReadyOnly shouldFitContainer>
-                    <input className={styles.token} type="text" defaultValue={app.token} disabled />
-                  </AkFieldBase>
-                  <div style={{ height: 8 }} />
-                  <AkButton appearance="danger" onClick={this.resetToken} isDisabled={this.props.hasPendingMigration}>Reset Token</AkButton>
-                </div>
-                <div className={styles.iconContainer}>
-                  <UploadField
-                    onFiles={this.onNewIcon}
-                    containerProps={{
-                      className: styles.img,
-                    }}
-                    uploadProps={{
-                      accept: '.png',
-                    }}
-                  >
-                    <img id="app-logo" src={`${this.props.baseUpdateUrl}/${app.slug}/icon.png`} />
-                    <div className={styles.after}>Change Icon</div>
-                  </UploadField>
-                </div>
+                  <p className={styles.panelDescription}>Authenticate publishers and other Nucleus API clients.</p>
+                  <div className={styles.tokenContainer}>
+                    <AkFieldBase isLoading={this.state.resetting} isReadyOnly shouldFitContainer>
+                      <input className={styles.token} type="text" value={app.token} readOnly aria-label="Application API token" />
+                    </AkFieldBase>
+                    <div className={styles.tokenActions}>
+                      <AkButton appearance="danger" onClick={this.resetToken} isDisabled={this.props.hasPendingMigration}>Reset Token</AkButton>
+                    </div>
+                  </div>
+                </section>
+                <section className={`${styles.panel} ${styles.iconPanel}`}>
+                  <div>
+                    <h2>Application Icon</h2>
+                    <p className={styles.panelDescription}>Upload a PNG icon to represent this application.</p>
+                  </div>
+                  <div className={styles.iconContainer}>
+                    <UploadField
+                      onFiles={this.onNewIcon}
+                      containerProps={{
+                        className: styles.img,
+                      }}
+                      uploadProps={{
+                        accept: '.png',
+                      }}
+                    >
+                      <img id="app-logo" src={`${this.props.baseUpdateUrl}/${app.slug}/icon.png`} alt={`${app.name} icon`} />
+                      <div className={styles.after}>Change Icon</div>
+                    </UploadField>
+                  </div>
+                </section>
               </div>
-              <div style={{ marginTop: 16 }}>
-                <h4>Channels</h4>
+              <section className={`${styles.panel} ${styles.channelsPanel}`}>
+                <div className={styles.sectionHeader}>
+                  <div>
+                    <h2>Channels</h2>
+                    <p>Review releases, download files, and manage each release stream.</p>
+                  </div>
+                  <span className={styles.count}>{app.channels.length} {app.channels.length === 1 ? 'channel' : 'channels'}</span>
+                </div>
                 <AkTabs
                   tabs={this.getTabs()}
                 />
-              </div>
-              <div style={{ marginTop: 16 }}>
-                <HelpHeader
-                  title="Team"
-                  help={
-                    <div>
-                      <p>This list should contain user identifiers for members of your team.</p>
-                      <p>Anyone in this list will have permissions to view this app and make changes to it's Nucleus configuration.</p>
-                      <p>For reference your identifier is <b>"{this.props.user.id}"</b></p>
-                    </div>
-                  }
+              </section>
+              <div className={styles.secondaryGrid}>
+                <section className={styles.panel}>
+                  <HelpHeader
+                    title="Team"
+                    help={
+                      <div>
+                        <p>This list should contain user identifiers for members of your team.</p>
+                        <p>Anyone in this list will have permissions to view this app and make changes to its Nucleus configuration.</p>
+                        <p>For reference your identifier is <b>"{this.props.user.id}"</b></p>
+                      </div>
+                    }
+                  />
+                  <p className={styles.panelDescription}>Control who can view and manage this application.</p>
+                  <AkMultiSelect
+                    key={this.state.multiDraw}
+                    createNewItemLabel="Add Team Member"
+                    selectedItems={app.team.map(member => ({
+                      content: member,
+                    })).sort()}
+                    label="Team Members"
+                    shouldFitContainer
+                    shouldAllowCreateItem
+                    filterValue={this.state.teamFilterValue}
+                    isOpen={this.state.isTeamListOpen}
+                    onFilterChange={this.updateFilterValue}
+                    onOpenChange={this.handleOpenChange}
+                    onNewItemCreated={this.handleTeamAdd}
+                    onRemoved={this.handleTeamRemove}
+                    isDisabled={this.state.teamUpdating || this.props.hasPendingMigration}
+                  />
+                </section>
+                <WebHookManagement
+                  app={app}
+                  apps={this.props.apps}
+                  setApps={this.props.setApps}
+                  hasPendingMigration={this.props.hasPendingMigration}
                 />
-                <AkMultiSelect
-                  key={this.state.multiDraw}
-                  createNewItemLabel="Add Team Member"
-                  selectedItems={app.team.map(member => ({
-                    content: member,
-                  })).sort()}
-                  label="Team Members"
-                  shouldFitContainer
-                  shouldAllowCreateItem
-                  filterValue={this.state.teamFilterValue}
-                  isOpen={this.state.isTeamListOpen}
-                  onFilterChange={this.updateFilterValue}
-                  onOpenChange={this.handleOpenChange}
-                  onNewItemCreated={this.handleTeamAdd}
-                  onRemoved={this.handleTeamRemove}
-                  isDisabled={this.state.teamUpdating || this.props.hasPendingMigration}
-                />
               </div>
-              <WebHookManagement
-                app={app}
-                apps={this.props.apps}
-                setApps={this.props.setApps}
-                hasPendingMigration={this.props.hasPendingMigration}
-              />
             </div>
             : (
               <div className={styles.notFound}>

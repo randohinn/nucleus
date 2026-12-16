@@ -146,41 +146,58 @@ export default class WebHookManagement extends React.PureComponent<WebHookManage
     const { app } = this.props;
     const logHook = app.webHooks.find(hook => hook.id === this.state.showingLogsHookId);
     return (
-      <div className={styles.container}>
-        <h4>WebHooks</h4>
+      <section className={styles.container}>
+        <div className={styles.sectionHeader}>
+          <div>
+            <h2>Webhooks</h2>
+            <p>Send release events to other services as they happen.</p>
+          </div>
+          <span className={styles.count}>{app.webHooks.length} {app.webHooks.length === 1 ? 'webhook' : 'webhooks'}</span>
+        </div>
         <WebHookLogsModal hook={logHook} isOpen={this.state.showingLogsHook} onDismiss={this.closeWebHookLogs} />
         <div className={styles.webHookList}>
           {
-            app.webHooks.map((hook, index) => (
+            app.webHooks.length === 0
+            ? <div className={styles.noWebHooks}>No webhooks configured yet.</div>
+            : app.webHooks.map((hook, index) => (
               <div className={styles.webHook} key={`hook-${index}-${hook.url}`}>
-                {
-                  !hook.registered
-                  ? (
-                    <AkToolTip description="Registration Failed" position="top">
-                      <WarningIcon label="Warning" size="small" />
-                    </AkToolTip>
-                  ) : null
-                }
-                <span className={styles.url}>{hook.url}</span>
-                <AkButton appearance="warning" onClick={this.showWebHookLogs(hook)}>Logs</AkButton>
-                <AkButton appearance="danger" onClick={this.removeWebHook(hook)} isDisabled={this.props.hasPendingMigration}>
-                  {
-                    this.state.deletingWebHooks.has(hook.id)
-                    ? (
-                      <div className={styles.verticalSpinner}>
-                        <AkSpinner invertColor size="small" />
-                      </div>
-                    ) : 'Remove'
-                  }
-                </AkButton>
+                <div className={styles.webHookDetails}>
+                  <div className={styles.webHookStatus}>
+                    {
+                      !hook.registered
+                      ? (
+                        <AkToolTip description="Registration Failed" position="top">
+                          <WarningIcon label="Warning" size="small" />
+                        </AkToolTip>
+                      ) : null
+                    }
+                    <span className={hook.registered ? styles.registeredStatus : styles.failedStatus}>
+                      {hook.registered ? 'Connected' : 'Registration failed'}
+                    </span>
+                  </div>
+                  <span className={styles.url} title={hook.url}>{hook.url}</span>
+                </div>
+                <div className={styles.webHookActions}>
+                  <AkButton onClick={this.showWebHookLogs(hook)}>Logs</AkButton>
+                  <AkButton appearance="danger" onClick={this.removeWebHook(hook)} isDisabled={this.props.hasPendingMigration || this.state.deletingWebHooks.has(hook.id)}>
+                    {
+                      this.state.deletingWebHooks.has(hook.id)
+                      ? (
+                        <div className={styles.verticalSpinner}>
+                          <AkSpinner invertColor size="small" />
+                        </div>
+                      ) : 'Remove'
+                    }
+                  </AkButton>
+                </div>
               </div>
             ))
           }
         </div>
         <div className={styles.createWebHookContainer}>
           <div className={styles.createWebHookInput}>
-            <FieldTextStateless onChange={this.saveWebHookURL} label="New Web Hook" placeholder="E.g. https://my.site.com/foo" value={this.state.newWebHookURL} />
-            <FieldTextStateless onChange={this.saveWebHookSecret} label="Web Hook Secret" placeholder="MagicalCat24" value={this.state.newWebHookSecret} />
+            <FieldTextStateless onChange={this.saveWebHookURL} label="Webhook URL" placeholder="https://example.com/nucleus" value={this.state.newWebHookURL} />
+            <FieldTextStateless onChange={this.saveWebHookSecret} label="Webhook Secret" placeholder="Optional secret" value={this.state.newWebHookSecret} />
           </div>
           <div className={styles.createWebHookButton}>
             <AkButton appearance="primary" onClick={this.createWebHook} isDisabled={this.props.hasPendingMigration}>
@@ -190,12 +207,12 @@ export default class WebHookManagement extends React.PureComponent<WebHookManage
                 <div className={styles.verticalSpinner}>
                   <AkSpinner invertColor size="small" />
                 </div>
-              ) : 'Create'
+              ) : 'Add Webhook'
             }
             </AkButton>
           </div>
         </div>
-      </div>
+      </section>
     );
   }
 }
