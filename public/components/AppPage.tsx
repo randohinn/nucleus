@@ -239,9 +239,12 @@ class AppPage extends React.PureComponent<AppPageReduxProps & AppPageReduxDispat
                 hasPendingMigration={this.props.hasPendingMigration}
               />
             </div>
-            <h5>Updater Usage</h5>
-            <div className={styles.codeCard}>
-              <Highlight className="javascript">
+            <details className={styles.usageAccordion}>
+              <summary className={styles.usageSummary}>Usage Examples</summary>
+              <div className={styles.usageContent}>
+                <h5>Updater Usage</h5>
+                <div className={styles.codeCard}>
+                  <Highlight className="javascript">
 {`import { app, autoUpdater } from 'electron';
 
 const DOMAIN = '${this.props.baseUpdateUrl}';
@@ -250,11 +253,11 @@ autoUpdater.setFeedURL({
   url: \`$\{DOMAIN\}/${app.slug}/${channel.id}/$\{process.platform\}/$\{process.arch\}$\{suffix\}\`,
   serverType: 'json',
 });`}
-              </Highlight>
-            </div>
-            <h5>Publisher Usage (Electron Forge &gt;= 6)</h5>
-            <div className={styles.codeCard}>
-              <Highlight className="javascript">
+                  </Highlight>
+                </div>
+                <h5>Publisher Usage (Electron Forge &gt;= 6)</h5>
+                <div className={styles.codeCard}>
+                  <Highlight className="javascript">
 {`const forgeConfig = {
   // More config
   publishers: [
@@ -270,34 +273,36 @@ autoUpdater.setFeedURL({
   ]
   // More config
 };`}
-              </Highlight>
-            </div>
-            <h5>Latest Release Download</h5>
-            <div className={styles.codeCard} style={{ fontSize: 14, fontFamily: '"SFMono-Medium", "SF Mono", "Segoe UI Mono", "Roboto Mono", "Ubuntu Mono", Menlo, Courier, monospace' }}>
-              <p>The latest release in this channel which is set to 100% rollout will be available at:</p>
-              <p>{`${this.props.baseUpdateUrl}/${app.slug}/${channel.id}/latest/{platform}/{arch}/${app.name}.{extension}`}</p>
-              <br />
-              <p>For example, your .EXE installer</p>
-              <p>{`${this.props.baseUpdateUrl}/${app.slug}/${channel.id}/latest/win32/x64/${app.name}.exe`}</p>
-            </div>
-            <h5>Yum Repo Usage</h5>
-            <div className={styles.codeCard}>
-              <Highlight className="bash">
+                  </Highlight>
+                </div>
+                <h5>Latest Release Download</h5>
+                <div className={styles.codeCard} style={{ fontSize: 14, fontFamily: '"SFMono-Medium", "SF Mono", "Segoe UI Mono", "Roboto Mono", "Ubuntu Mono", Menlo, Courier, monospace' }}>
+                  <p>The latest release in this channel which is set to 100% rollout will be available at:</p>
+                  <p>{`${this.props.baseUpdateUrl}/${app.slug}/${channel.id}/latest/{platform}/{arch}/${app.name}.{extension}`}</p>
+                  <br />
+                  <p>For example, your .EXE installer</p>
+                  <p>{`${this.props.baseUpdateUrl}/${app.slug}/${channel.id}/latest/win32/x64/${app.name}.exe`}</p>
+                </div>
+                <h5>Yum Repo Usage</h5>
+                <div className={styles.codeCard}>
+                  <Highlight className="bash">
 {`wget "${this.props.baseUpdateUrl}/${app.slug}/${channel.id}/linux/${app.slug}.repo"
 sudo mv "${app.slug}.repo" "/etc/yum.repos.d/${app.slug}.repo"
 rpm --import ${this.props.baseUpdateUrl}/public.key
 yum install <package-name>`}
-              </Highlight>
-            </div>
-            <h5>Apt Repo Usage</h5>
-            <div className={styles.codeCard}>
-              <Highlight className="bash">
+                  </Highlight>
+                </div>
+                <h5>Apt Repo Usage</h5>
+                <div className={styles.codeCard}>
+                  <Highlight className="bash">
 {`sudo sh -c 'echo "deb \"${this.props.baseUpdateUrl}/${app.slug}/${channel.id}/linux/debian/\" binary/" > /etc/apt/sources.list.d/${app.slug}.list'
 wget -O - ${this.props.baseUpdateUrl}/public.key | sudo apt-key add -
 sudo apt-get update
 sudo apt-get install <package-name>`}
-              </Highlight>
-            </div>
+                  </Highlight>
+                </div>
+              </div>
+            </details>
             <h5>Danger Zone</h5>
             <div className={styles.codeCard}>
               <p>Deleting this channel will permanently delete all of its releases and files.</p>

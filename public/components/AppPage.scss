@@ -92,6 +92,24 @@
   width: 100%;
 }
 
+.usageAccordion {
+  border-radius: 3px;
+  box-shadow: 0 0 1px rgba(9,30,66,.3);
+  margin: 16px 0 8px;
+}
+
+.usageSummary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 12px 15px;
+  user-select: none;
+}
+
+.usageContent {
+  padding: 0 15px 8px;
+}
+
 .notFound {
   text-align: center;
   height: calc(100vh - 96px);
