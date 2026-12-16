@@ -4,17 +4,12 @@ import { RouteComponentProps, Link } from 'react-router';
 import AkAvatar from '@atlaskit/avatar';
 import AkBanner from '@atlaskit/banner';
 import AddIcon from '@atlaskit/icon/glyph/add';
-import AkNavigation, { AkContainerTitle, AkNavigationItemGroup, AkNavigationItem, AkGlobalItem } from '@atlaskit/navigation';
 
 import CreateAppModal from './CreateAppModal';
 import UserDropDown from './UserDropDown';
-import Logo from '../assets/Logo';
+import * as favicon from '../favicon.png';
 
 import * as styles from './PageWrapper.scss';
-
-/* tslint:disable */
-const LinkWrapper = (props) => <Link {...props} to={props.href} />;
-/* tslint:enable */
 
 interface PageWrapperReduxProps {
   user: UserSubState;
@@ -36,60 +31,68 @@ class PageWrapper extends React.PureComponent<PageWrapperReduxProps & PageWrappe
     });
   }
 
-  signedInSecondaryActions() {
-    const photoUrl = (this.props.user.user.photos && this.props.user.user.photos.length > 0) ? this.props.user.user.photos[0].value : '';
-    return [
-      <UserDropDown user={this.props.user.user} history={this.props.history} location={this.props.location} params={this.props.params}>
-        <AkGlobalItem size="small"><AkAvatar size="small" src={photoUrl} /></AkGlobalItem>
-      </UserDropDown>,
-    ];
-  }
-
-  signedOutSecondaryActions() {
-    return [<AkGlobalItem size="small" href="/rest/auth/login"><AkAvatar size="small" /></AkGlobalItem>];
+  private navLinkClass = (path: string) => {
+    const isActive = this.props.location.pathname === path;
+    return `${styles.navLink} ${isActive ? styles.activeNavLink : ''}`;
   }
 
   render() {
-    const isSignedIn = this.props.user.signedIn;
-    const navProps = isSignedIn ? () => ({
-      globalSecondaryActions: this.signedInSecondaryActions(),
-    }) : () => ({
-      globalSecondaryActions: this.signedOutSecondaryActions(),
-    });
-    const isAdmin = this.props.user.signedIn ? this.props.user.user.isAdmin : false;
+    const photoUrl = (this.props.user.user.photos && this.props.user.user.photos.length > 0) ? this.props.user.user.photos[0].value : '';
+    const apps = this.props.apps || [];
 
     return (
       <div className={styles.pageWrapper}>
-        <div className={styles.navContainer}>
-          <AkNavigation
-            globalPrimaryIcon={<Logo />}
-            globalPrimaryItemHref="/apps"
-            isResizeable={false}
-            globalCreateIcon={<AddIcon label="Add App" />}
-            onCreateDrawerOpen={this.toggleCreate}
-            {...navProps()}
-          >
-            <AkContainerTitle text="Applications" subText="Powered by Nucleus" />
-            <AkNavigationItemGroup title="My Apps">
-              <AkNavigationItem text="All Apps" linkComponent={LinkWrapper} href="/apps" />
-              {(this.props.apps || []).map(app => (
-                <AkNavigationItem
+        <aside className={styles.sidebar}>
+          <Link className={styles.brand} to="/apps" aria-label="Nucleus applications">
+            <span className={styles.brandIcon}><img src={favicon} alt="" /></span>
+            <span className={styles.brandText}>
+              <strong>Nucleus</strong>
+              <small>Release management</small>
+            </span>
+          </Link>
+          <button type="button" className={styles.createButton} onClick={this.toggleCreate}>
+            <AddIcon label="Add application" size="small" />
+            <span>New application</span>
+          </button>
+          <nav className={styles.navigation} aria-label="Applications">
+            <div className={styles.navLabel}>Applications</div>
+            <Link className={this.navLinkClass('/apps')} to="/apps" aria-current={this.props.location.pathname === '/apps' ? 'page' : undefined}>
+              <span>All applications</span>
+              <span className={styles.navCount}>{apps.length}</span>
+            </Link>
+            <div className={styles.appLinks}>
+              {apps.map(app => (
+                <Link
                   key={app.id}
-                  text={app.name}
-                  linkComponent={LinkWrapper}
-                  href={`/apps/${app.slug}`}
-                />
+                  className={this.navLinkClass(`/apps/${app.slug}`)}
+                  to={`/apps/${app.slug}`}
+                  aria-current={this.props.location.pathname === `/apps/${app.slug}` ? 'page' : undefined}
+                >
+                  <span>{app.name}</span>
+                </Link>
               ))}
-            </AkNavigationItemGroup>
-          </AkNavigation>
-        </div>
-        <div className={styles.pageContainer}>
+            </div>
+          </nav>
+          <div className={styles.sidebarFooter}>
+            <UserDropDown user={this.props.user.user} history={this.props.history} location={this.props.location} params={this.props.params}>
+              <button type="button" className={styles.userButton} aria-label="Open user menu">
+                <AkAvatar size="small" src={photoUrl} />
+                <span className={styles.userDetails}>
+                  <strong>{this.props.user.user.displayName}</strong>
+                  <small>Account settings</small>
+                </span>
+                <span className={styles.userMenuIcon} aria-hidden="true">•••</span>
+              </button>
+            </UserDropDown>
+          </div>
+        </aside>
+        <main className={styles.pageContainer}>
           <AkBanner appearance="error" isOpen={this.props.hasPendingMigration}>
             Your Nucleus instance has pending migrations and won't be able to create or modify releases until migrations have been run, admins can run migrations by visiting <Link to="/migrations">/migrations</Link>
           </AkBanner>
           <div style={{ display: this.props.hasPendingMigration ? 'block' : 'none', marginBottom: 16 }} />
           {this.props.children}
-        </div>
+        </main>
         <CreateAppModal onDismiss={this.toggleCreate} isOpen={this.state.creatingApp} />
       </div>
     );

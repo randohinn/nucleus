@@ -1,20 +1,33 @@
 .spinnerContainer {
-    position: fixed;
-    z-index: 999;
-    background: rgba(255, 255, 255, 0.7);
-    top: 0;
-    left: 304px;
-    width: calc(100vw - 304px);
-    height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.4s linear;
+  align-items: center;
+  background: rgba(246, 248, 251, 0.78);
+  display: flex;
+  height: 100vh;
+  justify-content: center;
+  left: 264px;
+  opacity: 0;
+  pointer-events: none;
+  position: fixed;
+  top: 0;
+  transition: opacity 0.2s ease;
+  width: calc(100vw - 264px);
+  z-index: 999;
 
-    &.visible {
-        opacity: 1;
-        pointer-events: all;
-    }
+  &.visible {
+    opacity: 1;
+    pointer-events: all;
+  }
+}
+
+@media (max-width: 760px) {
+  .spinnerContainer {
+    left: 0;
+    width: 100vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinnerContainer {
+    transition: none;
+  }
 }

@@ -52,6 +52,7 @@ class UserDropDown extends React.PureComponent<RouteComponentProps<void, void> &
         isTriggerNotTabbable
         onOpenChange={this.openChange}
         position="right bottom"
+        shouldFitContainer
         trigger={<div onClick={this.toggle}>{this.props.children}</div>}
       >
         <Group heading={this.props.user.displayName}>
