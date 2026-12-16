@@ -1,11 +1,11 @@
 import * as React from 'react';
 import * as semver from 'semver';
 
-import AkBanner from '@atlaskit/banner';
 import AkButton from '@atlaskit/button';
 import AkModalDialog from '@atlaskit/modal-dialog';
 import AkSpinner from '@atlaskit/spinner';
 import ChevronRightIcon from '@atlaskit/icon/glyph/chevron-right';
+import CrossIcon from '@atlaskit/icon/glyph/cross';
 import DownloadIcon from '@atlaskit/icon/glyph/download';
 import WarningIcon from '@atlaskit/icon/glyph/warning';
 
@@ -299,10 +299,10 @@ export default class ChannelVersionList extends React.PureComponent<ChannelVersi
   get killButton() {
     if (!this.state.modalVersion) return null;
     let appearance = 'danger';
-    let text = 'Mark as Dead';
+    let text = 'Mark as dead';
     if (this.state.modalVersion.version.dead) {
-      appearance = 'help';
-      text = 'Revive';
+      appearance = 'default';
+      text = 'Revive version';
     }
     return (
       <AkButton
@@ -376,90 +376,182 @@ export default class ChannelVersionList extends React.PureComponent<ChannelVersi
         {
           this.state.modalVersion
           ? (
-            <AkModalDialog
-              header={<h4 className={styles.modalTitle}>Version: {this.state.modalVersion.version.name}</h4>}
-              footer={<div className={styles.modalActions}>
-                { !this.state.modalVersion.isPreRelease && hasFullRolloutAfter ? this.killButton : null }
-                <AkButton appearance="primary" onClick={this.closeModal} isDisabled={this.state.actionRunning}>Done</AkButton>
-                { this.state.modalVersion.isPreRelease ? <AkButton appearance="primary" onClick={this.release} isDisabled={this.state.actionRunning || this.props.hasPendingMigration}>Release</AkButton> : null }
-                { this.state.modalVersion.isPreRelease ? <AkButton appearance="danger" onClick={this.delete} isDisabled={this.state.actionRunning || this.props.hasPendingMigration}>Delete</AkButton> : null }
-              </div>}
-              isOpen={this.state.modalOpen}
-              onDialogDismissed={this.closeModal}
-            >
-              <div className={`${styles.versionModalSpinner} ${this.state.actionRunning ? styles.versionModalSpinning : ''}`}>
-                <AkSpinner size={40} />
-              </div>
-              {
-                this.state.modalVersion.isPreRelease
-                ? (
-                  <AkBanner icon={<WarningIcon label="Warning" />} isOpen>
-                    This is a set of pre-release files, click Release to make them public
-                  </AkBanner>
-                ) : null
-              }
-              {
-                this.state.modalVersion.version.dead
-                ? (
-                  <AkBanner icon={<WarningIcon label="Warning" />} isOpen>
-                    This version has been marked as dead
-                  </AkBanner>
-                ) : null
-              }
-              {
-                this.state.modalVersion.isPreRelease
-                ? (
-                  <p>
-                    Uploaded: {this.state.modalVersion.preReleaseDate}
-                  </p>
-                ) : null
-              }
-              {
-                this.state.modalVersion.isPreRelease
-                ? null
-                : (
-                  <div style={{ marginTop: 4 }}>
-                    <b>Current Rollout: </b>{this.state.modalVersion.version.rollout}%
-                    {
-                      this.state.modalVersion.version.rollout !== 100 && !this.state.modalVersion.version.dead
-                      ? (
-                        <button
-                          type="button"
-                          className={styles.editRollout}
-                          disabled={this.props.hasPendingMigration}
-                          onClick={this.modifyRollout}
+            <div className={styles.releaseModal}>
+              <AkModalDialog
+                width={680}
+                header={
+                  <div className={styles.modalHeader}>
+                    <div className={styles.modalHeading}>
+                      <span className={styles.modalEyebrow}>
+                        {this.state.modalVersion.isPreRelease ? 'Release review' : 'Version details'}
+                      </span>
+                      <h4 className={styles.modalTitle}>{this.state.modalVersion.version.name}</h4>
+                    </div>
+                    <span className={`${styles.modalStatus} ${
+                      this.state.modalVersion.isPreRelease ? styles.draftModalStatus :
+                      this.state.modalVersion.version.dead ? styles.deadModalStatus :
+                      this.state.modalVersion.version.rollout === 100 ? styles.fullModalStatus : ''
+                    }`}>
+                      {
+                        this.state.modalVersion.isPreRelease ? 'Ready to publish' :
+                        this.state.modalVersion.version.dead ? 'Dead' :
+                        `${this.state.modalVersion.version.rollout}% rollout`
+                      }
+                    </span>
+                    <button
+                      type="button"
+                      className={styles.modalClose}
+                      onClick={this.closeModal}
+                      disabled={this.state.actionRunning}
+                      aria-label="Close release review"
+                    >
+                      <CrossIcon label="" size="small" />
+                    </button>
+                  </div>
+                }
+                footer={<div className={styles.modalActions}>
+                  <div className={styles.modalSecondaryActions}>
+                    { !this.state.modalVersion.isPreRelease && hasFullRolloutAfter ? this.killButton : null }
+                    { this.state.modalVersion.isPreRelease ? <AkButton appearance="danger" onClick={this.delete} isDisabled={this.state.actionRunning || this.props.hasPendingMigration}>Delete draft</AkButton> : null }
+                  </div>
+                  <div className={styles.modalPrimaryActions}>
+                    <AkButton onClick={this.closeModal} isDisabled={this.state.actionRunning}>{this.state.modalVersion.isPreRelease ? 'Cancel' : 'Done'}</AkButton>
+                    { this.state.modalVersion.isPreRelease ? <AkButton appearance="primary" onClick={this.release} isDisabled={this.state.actionRunning || this.props.hasPendingMigration}>Publish release</AkButton> : null }
+                  </div>
+                </div>}
+                isOpen={this.state.modalOpen}
+                onDialogDismissed={this.closeModal}
+              >
+                <div className={`${styles.versionModalSpinner} ${this.state.actionRunning ? styles.versionModalSpinning : ''}`}>
+                  <AkSpinner size={40} />
+                </div>
+                <div className={styles.releaseModalContent}>
+                  {
+                    this.state.modalVersion.isPreRelease
+                    ? (
+                      <div className={styles.modalNotice}>
+                        <WarningIcon label="Draft release" size="small" />
+                        <div>
+                          <strong>Ready for review</strong>
+                          <p>Review the files below, then publish this version to make it available in the {this.props.channel.name} channel.</p>
+                        </div>
+                      </div>
+                    )
+                    : null
+                  }
+                  {
+                    this.state.modalVersion.version.dead
+                    ? (
+                      <div className={`${styles.modalNotice} ${styles.deadModalNotice}`}>
+                        <WarningIcon label="Dead version" size="small" />
+                        <div>
+                          <strong>This version is unavailable</strong>
+                          <p>It has been marked as dead and is not offered to clients.</p>
+                        </div>
+                      </div>
+                    )
+                    : null
+                  }
+                  {
+                    this.state.modalVersion.isPreRelease
+                    ? (
+                      <div className={styles.releaseFacts}>
+                        <div>
+                          <span>Channel</span>
+                          <strong>{this.props.channel.name}</strong>
+                        </div>
+                        <div>
+                          <span>Uploaded</span>
+                          <strong>{this.state.modalVersion.preReleaseDate}</strong>
+                        </div>
+                        <div>
+                          <span>Files</span>
+                          <strong>{this.state.modalVersion.version.files.length}</strong>
+                        </div>
+                      </div>
+                    )
+                    : (
+                      <div className={styles.rolloutSummary}>
+                        <div className={styles.rolloutHeader}>
+                          <div>
+                            <span>Current rollout</span>
+                            <strong>{this.state.modalVersion.version.rollout}%</strong>
+                          </div>
+                          {
+                            this.state.modalVersion.version.rollout !== 100 && !this.state.modalVersion.version.dead
+                            ? (
+                              <button
+                                type="button"
+                                className={styles.editRollout}
+                                disabled={this.props.hasPendingMigration}
+                                onClick={this.modifyRollout}
+                              >
+                                Edit rollout
+                              </button>
+                            )
+                            : null
+                          }
+                        </div>
+                        <div
+                          className={styles.rolloutTrack}
+                          role="progressbar"
+                          aria-label="Current rollout"
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={this.state.modalVersion.version.rollout}
                         >
-                          Edit
-                        </button>
-                      ) : null
+                          <span style={{ width: `${this.state.modalVersion.version.rollout}%` }} />
+                        </div>
+                        <p>
+                          {
+                            this.state.modalVersion.version.dead ? 'Distribution is stopped for this version.' :
+                            this.state.modalVersion.version.rollout === 100 ? 'Available to all clients in this channel.' :
+                            `Currently available to ${this.state.modalVersion.version.rollout}% of clients in this channel.`
+                          }
+                        </p>
+                      </div>
+                    )
+                  }
+                  <div className={styles.filesSection}>
+                    <div className={styles.filesHeader}>
+                      <h5>Files</h5>
+                      <span>{this.state.modalVersion.version.files.length} {this.state.modalVersion.version.files.length === 1 ? 'file' : 'files'}</span>
+                    </div>
+                    {
+                      this.state.modalVersion.version.files.length > 0
+                      ? (
+                        <div className={styles.fileDownloadGrid}>
+                          {this.state.modalVersion.version.files.map(file => (
+                            <button
+                              type="button"
+                              key={`${file.fileName}-${file.platform}-${file.arch}`}
+                              className={styles.fileDownloadContainer}
+                              onClick={this.download(file)}
+                              aria-label={`Download ${file.fileName}`}
+                            >
+                              <div className={styles.fileDownload}>
+                                <span className={styles.fileType}>{this.fileExt(file.fileName)}</span>
+                                <div className={styles.fileDetails}>
+                                  <div className={styles.fileName} title={file.fileName}>{file.fileName}</div>
+                                  <div className={styles.fileInfo}>
+                                    <span>{file.platform}</span>
+                                    <span>{file.arch}</span>
+                                  </div>
+                                </div>
+                                <span className={styles.fileDownloadAction}>
+                                  <DownloadIcon label="" size="small" />
+                                </span>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )
+                      : <div className={styles.emptyFiles}>No files are attached to this version.</div>
                     }
                   </div>
-                )
-              }
-              <div className={styles.fileDownloadGrid}>
-                {this.state.modalVersion.version.files.map(file => (
-                  <button
-                    type="button"
-                    key={`${file.fileName}-${file.platform}-${file.arch}`}
-                    className={styles.fileDownloadContainer}
-                    onClick={this.download(file)}
-                    aria-label={`Download ${file.fileName}`}
-                  >
-                    <div className={styles.fileDownload}>
-                      <div className={styles.fileName}>
-                        <DownloadIcon label="Download" />
-                        <div>{file.fileName}</div>
-                      </div>
-                      <div className={styles.fileInfo}>
-                        <span>Arch: {file.arch}</span>
-                        <span>Platform: {file.platform}</span>
-                        <span>Ext: {this.fileExt(file.fileName)}</span>
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </AkModalDialog>
+                </div>
+              </AkModalDialog>
+            </div>
           )
           : null
         }
