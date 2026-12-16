@@ -36,24 +36,35 @@ class AppList extends React.PureComponent<AppListComponentProps & AppListReduxPr
   }
 
   render() {
+    const appCount = this.props.apps ? this.props.apps.length : 0;
+
     return (
-      <div>
-        <h3>Applications</h3>
+      <div className={styles.appList}>
+        <header className={styles.header}>
+          <div>
+            <div className={styles.eyebrow}>Nucleus Console</div>
+            <h1>Applications</h1>
+            <p>Select an application to manage its releases, channels, and integrations.</p>
+          </div>
+          {
+            !this.state.loading && this.props.apps
+            ? <span className={styles.count}>{appCount} {appCount === 1 ? 'application' : 'applications'}</span>
+            : null
+          }
+        </header>
         <PageLoader visible={this.state.loading} />
         {
           !this.state.loading && this.props.apps
           ? (
             this.props.apps.length > 0
             ? (
-              this.props.apps.map((app) => {
-                return (
-                  <AppCard app={app} key={app.id} />
-                );
-              })
+              <div className={styles.appGrid}>
+                {this.props.apps.map(app => <AppCard app={app} key={app.id} />)}
+              </div>
             ) : (
               <div className={styles.noApps}>
-                <h3>You don't have access to any Applications yet</h3>
-                <h5>Make your own using the Create button in the sidebar, or ask one of your teammates to give you access</h5>
+                <h2>No applications available</h2>
+                <p>Create one using the Add App button in the sidebar, or ask a teammate to give you access.</p>
               </div>
             )
           )

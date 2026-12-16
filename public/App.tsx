@@ -104,9 +104,11 @@ class App extends React.PureComponent<{
     if (this.state.error) {
       return (
         <div className={styles.loader}>
-          <div style={{ textAlign: 'center', maxWidth: 480 }}>
+          <div className={styles.errorCard} role="alert">
+            <span className={styles.errorSymbol} aria-hidden="true">!</span>
+            <h1>Nucleus is unavailable</h1>
             <p>{this.state.error}</p>
-            <a href="/rest/auth/login">Try signing in again</a>
+            <a className={styles.retryButton} href="/rest/auth/login">Try signing in again</a>
           </div>
         </div>
       );

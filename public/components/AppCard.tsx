@@ -21,17 +21,21 @@ class AppCard extends React.PureComponent<AppCardReduxProps & AppCardComponentPr
   }
 
   render() {
+    const channelCount = this.props.app.channels.length;
+
     return (
-      <div className={styles.appContainer}>
-        <Link to={`/apps/${this.props.app.slug}`}>
-          <div className={styles.app}>
-            <div className={styles.imgContainer}>
-              <img src={`${this.props.baseUpdateUrl}/${this.props.app.slug}/icon.png`} onError={this.badImage} />
-            </div>
-            <h4>{this.props.app.name}</h4>
+      <Link className={styles.appContainer} to={`/apps/${this.props.app.slug}`}>
+        <div className={styles.app}>
+          <div className={styles.imgContainer}>
+            <img src={`${this.props.baseUpdateUrl}/${this.props.app.slug}/icon.png`} onError={this.badImage} alt="" />
           </div>
-        </Link>
-      </div>
+          <div className={styles.appDetails}>
+            <h2>{this.props.app.name}</h2>
+            <p>{channelCount} {channelCount === 1 ? 'channel' : 'channels'}</p>
+          </div>
+          <span className={styles.openText}>Open application <span aria-hidden="true">→</span></span>
+        </div>
+      </Link>
     );
   }
 }

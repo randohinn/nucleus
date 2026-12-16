@@ -1,41 +1,91 @@
 .appContainer {
-  float: left;
-  width: 33.33%;
-  padding: 8px 16px;
-  box-sizing: border-box;
+  border-radius: 12px;
+  color: inherit;
+  display: block;
+  outline: none;
+  text-decoration: none;
 
-  .app {
-    height: 256px;
-    box-sizing: border-box;
-    padding: 10px 15px;
-    border-radius: 3px;
+  &:hover,
+  &:visited,
+  &:active {
     color: inherit;
-    cursor: pointer;
-    height: 100%;
-    box-shadow: 0 4px 8px -2px rgba(9,30,66,.28), 0 0 1px rgba(9,30,66,.3);
-    text-align: center;
+    text-decoration: none;
+  }
 
-    &:hover {
-      background: #f4f5f7;
-    }
+  &:focus .app {
+    outline: 3px solid rgba(15, 74, 163, 0.35);
+    outline-offset: 3px;
+  }
+}
 
-    .imgContainer {
-      margin-top: 24px;
-      height: 160px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+.app {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(9, 30, 66, 0.06);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 240px;
+  padding: 24px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 
-      > img {
-        max-width: 40%;
-        max-height: 160px;
-      }
-    }
+  .appContainer:hover & {
+    border-color: #b3c6e7;
+    box-shadow: 0 12px 28px rgba(9, 30, 66, 0.12);
+    transform: translateY(-3px);
+  }
+}
 
-    > h4 {
-      margin-bottom: 16px;
-      text-align: center;
+.imgContainer {
+  align-items: center;
+  background: #f4f7fb;
+  border-radius: 16px;
+  display: flex;
+  height: 72px;
+  justify-content: center;
+  margin-bottom: 24px;
+  width: 72px;
+
+  > img {
+    max-height: 52px;
+    max-width: 52px;
+  }
+}
+
+.appDetails {
+  h2 {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.3;
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    color: #6b778c;
+    font-size: 14px;
+    margin: 0;
+  }
+}
+
+.openText {
+  align-items: center;
+  color: #0f4aa3;
+  display: flex;
+  font-size: 14px;
+  font-weight: 600;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app {
+    transition: none;
+
+    .appContainer:hover & {
+      transform: none;
     }
   }
 }
