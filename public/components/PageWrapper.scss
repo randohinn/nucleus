@@ -220,6 +220,8 @@
 
   strong,
   small {
+    display: block;
+    margin: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -228,11 +230,13 @@
   strong {
     font-size: 12px;
     font-weight: 600;
+    line-height: 16px;
   }
 
   small {
     color: #6b778c;
     font-size: 10px;
+    line-height: 14px;
   }
 }
 
