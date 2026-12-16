@@ -53,13 +53,44 @@ router.get('/callback', (req, res, next) => {
   })(req, res, next);
 });
 
+const sendSignedOut = (res: express.Response) => {
+  res.clearCookie('connect.sid', { path: '/' });
+  return res.status(200).set('Cache-Control', 'no-store').type('html').send(`<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Signed out · Nucleus</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f6f8fb; color: #172b4d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      main { box-sizing: border-box; width: 100%; max-width: 30rem; margin: 2rem; padding: 2.5rem; border: 1px solid #e2e8f0; border-radius: 16px; background: white; box-shadow: 0 16px 40px rgba(9, 30, 66, .1); text-align: center; }
+      h1 { margin-top: 0; font-size: 1.75rem; }
+      p { color: #42526e; line-height: 1.6; }
+      a { display: inline-block; margin-top: .75rem; padding: .65rem 1rem; border-radius: 6px; background: #0f4aa3; color: white; font-weight: 600; text-decoration: none; }
+      a:hover { background: #0c3d86; }
+      a:focus { outline: 3px solid rgba(15, 74, 163, .3); outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Signed out</h1>
+      <p>Your Nucleus session has ended. You can close this window or sign in again.</p>
+      <a href="/rest/auth/login">Sign in again</a>
+    </main>
+  </body>
+</html>`);
+};
+
 router.get('/logout', (req, res, next) => {
   req.logOut((logoutErr) => {
     if (logoutErr) return next(logoutErr);
     if (req.session) {
-      return req.session.destroy(() => res.redirect('/'));
+      return req.session.destroy((destroyErr) => {
+        if (destroyErr) return next(destroyErr);
+        return sendSignedOut(res);
+      });
     }
-    return res.redirect('/');
+    return sendSignedOut(res);
   });
 });
 
