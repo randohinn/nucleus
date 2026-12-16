@@ -50,7 +50,7 @@ export default abstract class BaseDriver extends IDBDriver {
 
   protected orderVersions(versions: NucleusVersion[]) {
     return ([] as NucleusVersion[]).concat(versions).sort((a, b) => {
-      return compareVersions(a.name, b.name);
+      return compareVersions(b.name, a.name);
     });
   }
 

@@ -21,6 +21,22 @@ describe('compareVersions', () => {
     ]);
   });
 
+  it('should support latest-first ordering with numeric prerelease identifiers', () => {
+    const versions = [
+      '1.2.3-alpha2',
+      '1.2.3-alpha102',
+      '1.2.3',
+      '1.2.4-alpha1',
+    ];
+
+    expect(versions.sort((a, b) => compareVersions(b, a))).to.deep.equal([
+      '1.2.4-alpha1',
+      '1.2.3',
+      '1.2.3-alpha102',
+      '1.2.3-alpha2',
+    ]);
+  });
+
   it('should preserve standard semver prerelease precedence', () => {
     const versions = [
       '1.0.0',
